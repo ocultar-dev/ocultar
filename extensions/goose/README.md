@@ -4,7 +4,7 @@ Zero-egress PII protection for Goose AI workflows.
 Runs entirely in your infrastructure — no data leaves your environment.
 
 ### Prerequisites
-- Ocultar running locally (see Quick Start below)
+- **Ocultar Refinery HTTP server** running locally on port `4141` (see Quick Start below; note that `docker compose up` in the repo root starts `apps/proxy` on port `8081`, not the Refinery on port `4141`)
 - Python 3.10+
 
 ### Quick Start — Docker
