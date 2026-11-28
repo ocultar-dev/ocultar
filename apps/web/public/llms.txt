@@ -1,0 +1,37 @@
+# OCULTAR
+
+> Open-source, zero-egress, local-first PII detection and redaction firewall written in Go with deterministic tokenization, an AES-256-GCM local vault, a fail-closed HTTP proxy, an OpenAI-compatible gateway (Sombra), and first-party MCP servers for Claude, Mistral, and Goose.
+
+OCULTAR runs entirely inside your own infrastructure (single Go binary or ~155 MB Docker container). It detects and replaces PII/PHI with deterministic HMAC-SHA256 tokens (`[EMAIL_bbbec93e]`, `[PERSON_f0d48c8f]`, `[IBAN_72eb0d24]`) before prompts reach external LLMs. Originals are encrypted at rest with AES-256-GCM (HKDF-SHA256 key derivation) in a local DuckDB or PostgreSQL HA vault. Every failure mode is fail-closed. Licensed under AGPLv3 (commercial license available).
+
+## Core Pages
+
+- [Homepage](https://ocultar.dev/): Product overview and architecture summary
+- [OCULTAR vs Microsoft Presidio](https://ocultar.dev/vs-microsoft-presidio): Technical comparison (Go vs Python/spaCy footprint, fail-closed zero-egress, reversible vaults, MCP support, and when to choose Presidio)
+- [Redact PII in Claude Desktop & Claude Code with MCP](https://ocultar.dev/guides/redact-pii-claude-mcp): Step-by-step setup guide with copy-pasteable MCP configs and security boundary explanation
+- [Local PII Redaction for GDPR & EU AI Act](https://ocultar.dev/guides/local-pii-redaction-gdpr-eu-ai-act): Engineering checklist mapping GDPR (Art. 5, 25, 30, 32, 35, Ch. V) and EU AI Act (Art. 10, 12, 26, 50) to OCULTAR controls
+- [Enterprise Solutions](https://ocultar.dev/solutions): Refinery, Sombra Gateway, Slack/SharePoint connectors, PostgreSQL HA vault, and Ed25519 audit logs
+
+## Raw Markdown Documentation (No JS Required)
+
+- [Setup Guide](https://ocultar.dev/content/guides/SETUP_GUIDE.md): Docker and Go source installation
+- [MCP Extensions](https://ocultar.dev/content/guides/MCP_EXTENSIONS.md): `ocultar-claude-mcp`, `ocultar-mistral-mcp`, and `ocultar-goose-mcp`
+- [Refinery Proxy Setup](https://ocultar.dev/content/guides/refinery_proxy_setup.md): Transparent fail-closed HTTP proxy deployment
+- [Sombra Gateway Guide](https://ocultar.dev/content/guides/SOMBRA_GUIDE.md): OpenAI-compatible `/v1/chat/completions` gateway with SSE streaming
+- [API Reference](https://ocultar.dev/content/api/API_REFERENCE.md): `/api/health`, `/api/refine`, `/api/refine/file`, `/api/reveal`, `/api/entities`
+- [Architecture](https://ocultar.dev/content/reference/ARCHITECTURE.md): Multi-tier detection pipeline (Tiers 0.1 through 3)
+- [PII Detection Reference](https://ocultar.dev/content/reference/PII_DETECTION.md): Supported entity types, checksum validators, and regional formats
+- [GDPR Article 25 Mapping](https://ocultar.dev/content/compliance/GDPR_PRIVACY_BY_DESIGN.md): Privacy by Design and by Default technical mapping
+- [Security Model](https://ocultar.dev/content/security/SECURITY_MODEL.md): Threat model, vault cryptography, SSRF defenses, and Ed25519 audit log verification
+
+## Full Context
+
+- [Full plain-text documentation](https://ocultar.dev/llms-full.txt): Consolidated technical reference for LLM ingestion
+
+## Repositories & Packages
+
+- GitHub: https://github.com/ocultar-dev/ocultar
+- Docker (GHCR): `ghcr.io/ocultar-dev/ocultar:latest`
+- PyPI (Claude MCP): `pip install ocultar-claude-mcp`
+- PyPI (Mistral MCP): `pip install ocultar-mistral-mcp`
+- PyPI (Goose MCP): `pip install ocultar-goose-mcp`

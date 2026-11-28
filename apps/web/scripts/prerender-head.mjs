@@ -1,6 +1,6 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   DEFAULT_OG_IMAGE,
   ROUTES,
@@ -11,10 +11,12 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.resolve(__dirname, "../dist");
+const SSR_DIR = path.resolve(__dirname, "../dist-ssr");
 const TEMPLATE_PATH = path.join(DIST_DIR, "index.html");
 
 const START_MARKER = "<!-- SEO_HEAD_START -->";
 const END_MARKER = "<!-- SEO_HEAD_END -->";
+const ROOT_DIV = '<div id="root"></div>';
 
 function escapeHtml(value) {
   return String(value)
@@ -79,6 +81,12 @@ function injectHead(template, headHtml) {
   );
 }
 
+function injectBody(html, bodyHtml) {
+  if (!bodyHtml) return html;
+  if (!html.includes(ROOT_DIV)) return html;
+  return html.replace(ROOT_DIV, `<div id="root">${bodyHtml}</div>`);
+}
+
 function buildSitemapXml(routes) {
   const today = new Date().toISOString().slice(0, 10);
   const entries = routes
@@ -108,11 +116,40 @@ function buildSitemapXml(routes) {
   ].join("\n");
 }
 
-function main() {
+async function loadSsrRenderer() {
+  const candidates = [
+    path.join(SSR_DIR, "entry-server.js"),
+    path.join(SSR_DIR, "entry-server.mjs"),
+  ];
+  for (const file of candidates) {
+    if (existsSync(file)) {
+      const mod = await import(pathToFileURL(file).href);
+      if (typeof mod.render === "function") return mod.render;
+    }
+  }
+  return null;
+}
+
+async function main() {
   const template = readFileSync(TEMPLATE_PATH, "utf8");
+  const render = await loadSsrRenderer();
+  let prerenderedBodies = 0;
 
   for (const route of ROUTES) {
-    const html = injectHead(template, renderHeadTags(route));
+    let html = injectHead(template, renderHeadTags(route));
+
+    if (render) {
+      try {
+        const bodyHtml = render(route.path);
+        if (bodyHtml) {
+          html = injectBody(html, bodyHtml);
+          prerenderedBodies += 1;
+        }
+      } catch (err) {
+        console.warn(`[prerender] body render skipped for ${route.path}:`, err.message);
+      }
+    }
+
     if (route.path === "/") {
       writeFileSync(TEMPLATE_PATH, html, "utf8");
       continue;
@@ -127,7 +164,14 @@ function main() {
   const sitemapXml = buildSitemapXml(ROUTES);
   writeFileSync(path.join(DIST_DIR, "sitemap.xml"), sitemapXml, "utf8");
 
-  console.log(`[prerender-head] wrote ${ROUTES.length} route heads + dist/sitemap.xml`);
+  // Clean up temporary SSR bundle so it is not deployed
+  if (existsSync(SSR_DIR)) {
+    rmSync(SSR_DIR, { recursive: true, force: true });
+  }
+
+  console.log(
+    `[prerender] wrote ${ROUTES.length} route heads (${prerenderedBodies} HTML bodies) + dist/sitemap.xml`
+  );
 }
 
 main();

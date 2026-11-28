@@ -17,26 +17,30 @@ import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
 
+export const AppRoutes = () => (
+  <Routes>
+    <Route path="/" element={<Index />} />
+    <Route path="/solutions" element={<Solutions />} />
+    <Route path="/docs/*" element={<Docs />} />
+    <Route path="/calculator" element={<Calculator />} />
+    <Route path="/risk-assessment" element={<RiskAssessment />} />
+    <Route path="/privacy" element={<Privacy />} />
+    <Route path="/about" element={<About />} />
+    <Route path="/vs-microsoft-presidio" element={<VsPresidio />} />
+    <Route path="/guides/redact-pii-claude-mcp" element={<RedactPiiClaudeMcp />} />
+    <Route path="/guides/local-pii-redaction-gdpr-eu-ai-act" element={<GdprEuAiActRedaction />} />
+    {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+    <Route path="*" element={<NotFound />} />
+  </Routes>
+);
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <Routes>
-        <Route path="/" element={<Index />} />
-        <Route path="/solutions" element={<Solutions />} />
-        <Route path="/docs/*" element={<Docs />} />
-        <Route path="/calculator" element={<Calculator />} />
-        <Route path="/risk-assessment" element={<RiskAssessment />} />
-        <Route path="/privacy" element={<Privacy />} />
-        <Route path="/about" element={<About />} />
-        <Route path="/vs-microsoft-presidio" element={<VsPresidio />} />
-        <Route path="/guides/redact-pii-claude-mcp" element={<RedactPiiClaudeMcp />} />
-        <Route path="/guides/local-pii-redaction-gdpr-eu-ai-act" element={<GdprEuAiActRedaction />} />
-        {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <AppRoutes />
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
