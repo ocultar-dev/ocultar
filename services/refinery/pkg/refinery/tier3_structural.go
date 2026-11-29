@@ -12,6 +12,27 @@ var capitalizedWordRegex = regexp.MustCompile(`\b[A-ZÀ-Ÿ][A-ZÀ-Ÿa-zà-ÿ\-]{
 var possessiveRegex = regexp.MustCompile(`(?i)\b[A-ZÀ-Ÿ][a-zà-ÿ\-]{1,20}['’]s\b`)
 var semanticTriggerRegex = regexp.MustCompile(`(?i)\b(DIVORCE|MARIAGE|WEDDING|AVOCAT|LAWYER|HOSPITAL|CLINIQUE|TREATMENT|TRAITEMENT|CAMPAIGN|POLITICAL|CAMPAGNE|PEA)\b`)
 
+// expandableTokenTypes are the free-form, name-like entity classes whose spans
+// can be split across adjacent words ("[PERSON_x] et Muller"). Structured
+// identifiers (EMAIL, SSN, IBAN, PHONE, CREDIT_CARD, secrets...) are
+// self-delimiting, so greedy expansion would only swallow unrelated words
+// ("[EMAIL_x] and SSN") into the token.
+var expandableTokenTypes = map[string]bool{
+	"PERSON": true, "PERSON_VIP": true, "PERSON_FOUNDER": true,
+	"HEALTH_ENTITY": true, "PROTECTED_ENTITY": true,
+	"ORGANIZATION": true, "ORG": true, "LOCATION": true, "ADDRESS": true,
+}
+
+// tokenEntityType returns the full entity type of a vault token, e.g.
+// "[PERSON_VIP_0123456789abcdef]" -> "PERSON_VIP", "[PERSON_1]" -> "PERSON".
+func tokenEntityType(token string) string {
+	inner := strings.Trim(token, "[]")
+	if i := strings.LastIndex(inner, "_"); i > 0 {
+		return inner[:i]
+	}
+	return inner
+}
+
 // applyStructuralHeuristics executes generalized rules for entity expansion and linkages.
 func (e *Refinery) applyStructuralHeuristics(input string, actor string) (string, error) {
 	refined := input
@@ -69,8 +90,8 @@ func (e *Refinery) applyStructuralHeuristics(input string, actor string) (string
 		currentToken := refined[start:end]
 		lookaheadEnd := end
 
-		// Iterative Greedy Expansion
-		for {
+		// Iterative Greedy Expansion (name-like entities only)
+		for expandableTokenTypes[tokenEntityType(currentToken)] {
 			remaining := refined[lookaheadEnd:]
 			words := strings.Fields(remaining)
 			if len(words) == 0 {
@@ -113,6 +134,13 @@ func (e *Refinery) applyStructuralHeuristics(input string, actor string) (string
 		if lookaheadEnd > end {
 			// Expansion occurred
 			expandedPII := refined[start:lookaheadEnd]
+			// The span still contains the inner token. Vault its plaintext instead,
+			// otherwise re-hydration returns "[PERSON_x] et Muller" and leaks a raw
+			// token. If an inner token can't be resolved (e.g. token-shaped text the
+			// caller typed), keep the span as-is: it is still fully redacted.
+			if plain, derr := RehydrateString(e.Vault, e.MasterKey, expandedPII); derr == nil {
+				expandedPII = plain
+			}
 			piiType := strings.Split(strings.Trim(currentToken, "[]"), "_")[0]
 			newToken, err := e.getOrSetSecureToken(expandedPII, piiType, "structural", actor)
 			if err != nil {
