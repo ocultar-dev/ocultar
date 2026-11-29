@@ -198,7 +198,7 @@ func streamRehydrateJSON(dec *json.Decoder, v vault.Provider, masterKey []byte, 
 			out.WriteString(et.(json.Delim).String())
 		}
 	case string:
-		hydrated, err := refinery.RehydrateString(v, masterKey, val)
+		hydrated, err := rehydrateJSONStringValue(v, masterKey, val)
 		if err != nil {
 			return err
 		}
@@ -209,4 +209,24 @@ func streamRehydrateJSON(dec *json.Decoder, v vault.Provider, masterKey []byte, 
 		out.Write(b)
 	}
 	return nil
+}
+
+// rehydrateJSONStringValue re-hydrates one decoded JSON string value. When the
+// value is itself an encoded JSON object or array (OpenAI `tool_calls[].
+// function.arguments` is a JSON document inside a string), decrypted values are
+// JSON-escaped so the inner document stays valid; the original formatting of
+// the inner document is preserved.
+func rehydrateJSONStringValue(v vault.Provider, masterKey []byte, val string) (string, error) {
+	trimmed := strings.TrimSpace(val)
+	if len(trimmed) > 0 && (trimmed[0] == '{' || trimmed[0] == '[') && json.Valid([]byte(trimmed)) {
+		hydrated, err := refinery.RehydrateStringJSONEscaped(v, masterKey, val)
+		if err != nil {
+			return "", err
+		}
+		if json.Valid([]byte(hydrated)) {
+			return hydrated, nil
+		}
+		// A token sat outside a string literal; fall back to plain substitution.
+	}
+	return refinery.RehydrateString(v, masterKey, val)
 }

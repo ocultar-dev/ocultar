@@ -61,14 +61,32 @@ func SplitAtTokenBoundary(s string) (safe, hold string) {
 // last '[' that could be the start of an incomplete token — is rehydrated and
 // returned. The remainder is buffered until the next Push() or Flush().
 type StreamRehydrator struct {
-	vault     vault.Provider
-	masterKey []byte
-	buf       strings.Builder
+	vault      vault.Provider
+	masterKey  []byte
+	buf        strings.Builder
+	jsonEscape bool
 }
 
-// NewStreamRehydrator creates a StreamRehydrator. Exported for testing.
+// NewStreamRehydrator creates a StreamRehydrator for plain-text deltas
+// (`delta.content`). Exported for testing.
 func NewStreamRehydrator(v vault.Provider, masterKey []byte) *StreamRehydrator {
 	return &StreamRehydrator{vault: v, masterKey: masterKey}
+}
+
+// NewJSONArgumentsRehydrator creates a StreamRehydrator for deltas that are
+// fragments of a JSON document, such as `delta.tool_calls[i].function.arguments`.
+// Decrypted values are JSON-escaped so the reassembled arguments stay valid
+// JSON even when the original PII contains quotes, backslashes or newlines.
+// Use one instance per tool-call index.
+func NewJSONArgumentsRehydrator(v vault.Provider, masterKey []byte) *StreamRehydrator {
+	return &StreamRehydrator{vault: v, masterKey: masterKey, jsonEscape: true}
+}
+
+func (r *StreamRehydrator) rehydrate(s string) (string, error) {
+	if r.jsonEscape {
+		return refinery.RehydrateStringJSONEscaped(r.vault, r.masterKey, s)
+	}
+	return refinery.RehydrateString(r.vault, r.masterKey, s)
 }
 
 // newStreamRehydrator is the unexported alias used within the handler package.
@@ -89,7 +107,7 @@ func (r *StreamRehydrator) Push(delta string) (string, error) {
 	if r.vault == nil {
 		return safe, nil // test/noop mode
 	}
-	return refinery.RehydrateString(r.vault, r.masterKey, safe)
+	return r.rehydrate(safe)
 }
 
 // Flush drains any remaining buffer at end-of-stream.
@@ -102,5 +120,5 @@ func (r *StreamRehydrator) Flush() (string, error) {
 	if r.vault == nil {
 		return remaining, nil // test/noop mode
 	}
-	return refinery.RehydrateString(r.vault, r.masterKey, remaining)
+	return r.rehydrate(remaining)
 }
