@@ -113,7 +113,7 @@ async def call_tool(name: str, arguments: dict) -> list[types.TextContent]:
             f"Cannot connect to Ocultar at {OCULTAR_URL}. "
             "Start the Refinery first: "
             "`docker run --rm -p 4141:4141 -e OCU_MASTER_KEY=<key> -e OCU_SALT=<salt> "
-            "-e OCU_AUDITOR_TOKEN=<token> ghcr.io/ocultar-dev/ocultar:latest -serve 4141`. "
+            "-e SLM_ADAPTER=none ghcr.io/ocultar-dev/ocultar:latest`. "
             "Raw text withheld — fail-closed."
         )
     except httpx.TimeoutException:
