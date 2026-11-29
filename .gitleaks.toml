@@ -18,5 +18,9 @@ regexes = [
     '''ghp_secure_github_token_992182bbcca382''',
     '''api_key_88319aa283bc9942a781''',
     '''admin_password123''',
-    '''staging_secret_pass'''
+    '''staging_secret_pass''',
+    # Synthetic secrets in the benchmark corpus (benchmarks/generate_dataset.py ->
+    # benchmarks/dataset.jsonl), used to measure secret detection. Not real keys.
+    '''sk_live_51H7xYz2eZvKYlo2C9aBcDeFgHiJkLmNoPqRsTuVwXyZ01234''',
+    '''xoxb-123456789012-1234567890123-AbCdEfGhIjKlMnOpQrStUvWx'''
 ]
