@@ -60,7 +60,7 @@ func TestTier01Base64_RoundTripPreservesUnmodifiedSpans(t *testing.T) {
 			name:  "long synthetic alphanumeric reference (27 chars, non-PII)",
 			input: "Reference code OrderReference20261128XYZ99",
 		},
-		{
+		{ //nolint:gosec // synthetic test credential, not a real token
 			name:           "synthetic GitHub token",
 			input:          "token: ghp_1234567890abcdef1234567890abcdef1234",
 			wantTokenPref:  "[",
