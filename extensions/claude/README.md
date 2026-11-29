@@ -22,12 +22,16 @@ Runs entirely in your infrastructure — no data ever leaves your environment.
 
 - **Ocultar Refinery HTTP server** running locally on port `4141`:
   ```bash
+  export OCU_MASTER_KEY=$(openssl rand -hex 32)
+  export OCU_SALT=$(openssl rand -hex 16)
+  export OCU_AUDITOR_TOKEN=$(openssl rand -hex 24)   # reuse as OCULTAR_AUDITOR_TOKEN below
+
   docker run --rm -p 4141:4141 \
-    -e OCU_MASTER_KEY=$(openssl rand -hex 32) \
-    -e OCU_SALT=$(openssl rand -hex 16) \
-    -e OCU_AUDITOR_TOKEN=$(openssl rand -hex 24) \
-    ghcr.io/ocultar-dev/ocultar:latest -serve 4141
+    -e OCU_MASTER_KEY -e OCU_SALT -e OCU_AUDITOR_TOKEN \
+    -e SLM_ADAPTER=none \
+    ghcr.io/ocultar-dev/ocultar:latest
   ```
+  `SLM_ADAPTER=none` runs the deterministic detection tiers only. Remove it once you run a Tier 2 sidecar (see the main README).
   Or from source: `go run ./services/refinery/cmd/main.go -serve 4141`.
   > **Note:** `docker compose up` in the repo root starts `apps/proxy` on port `8081`, not the Refinery HTTP server on port `4141`. The MCP extensions talk to the Refinery HTTP API (`/api/refine`, `/api/reveal`, `/api/entities`) on port `4141` (and optionally `apps/sombra` on port `8086` for `sombra_query`).
 - Python 3.10+
