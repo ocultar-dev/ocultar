@@ -33,5 +33,6 @@ Repository = "https://github.com/ocultar-dev/ocultar"
 ocultar-goose-mcp = "ocultar_mcp:main_sync"
 
 [tool.hatch.build.targets.wheel]
-packages = ["."]
-include = ["ocultar_mcp.py"]
+# Ship only the server module. `packages = ["."]` packed the whole directory
+# under "./" paths, which PyPI rejects ("Archive member path is not normalized").
+only-include = ["ocultar_mcp.py"]
