@@ -1,0 +1,959 @@
+{
+  "environment": {
+    "timestamp_utc": "2026-11-29T14:09:48.474766+00:00",
+    "commit_sha": "49b7917c1f11f0c92f9b501cb2ea33d04f06abe9",
+    "branch": "gtm/benchmarks",
+    "os": "Linux 7.3.4-300.fc45.x86_64 (x86_64)",
+    "cpu": "11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz",
+    "cpu_count": 8,
+    "go_version": "go version go1.27.4-X:nodwarf5 linux/amd64",
+    "python_version": "Python 3.12.13",
+    "packages": {
+      "presidio-analyzer": "2.2.357",
+      "spacy": "3.7.5",
+      "gliner": "0.2.13",
+      "transformers": "4.46.3",
+      "torch": "2.5.1+cpu",
+      "fastapi": "0.115.6"
+    },
+    "models": {
+      "ocultar_tier2": "iiiorg/piiranha-v1-detect-personal-information",
+      "presidio": "en_core_web_lg",
+      "gliner": "urchade/gliner_multi_pii-v1"
+    }
+  },
+  "dataset": {
+    "path": "benchmarks/dataset.jsonl",
+    "total_records": 58,
+    "total_gold_entities": 87,
+    "negative_docs": 8
+  },
+  "systems": {
+    "ocultar-tier1": {
+      "cold_start_ms": 164.68,
+      "latency_p50_ms": 7.964,
+      "latency_p95_ms": 14.685,
+      "peak_rss_mb": 63.26,
+      "metrics": {
+        "overall_typed": {
+          "tp": 45,
+          "fp": 23,
+          "fn": 42,
+          "precision": 0.6618,
+          "recall": 0.5172,
+          "f1": 0.5806
+        },
+        "overall_redaction": {
+          "tp": 51,
+          "fp": 17,
+          "fn": 36,
+          "precision": 0.75,
+          "recall": 0.5862,
+          "f1": 0.6581
+        },
+        "per_entity": {
+          "ADDRESS": {
+            "tp": 5,
+            "fp": 3,
+            "fn": 2,
+            "precision": 0.625,
+            "recall": 0.7143,
+            "f1": 0.6667
+          },
+          "CREDIT_CARD": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "DE": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "EMAIL": {
+            "tp": 8,
+            "fp": 2,
+            "fn": 7,
+            "precision": 0.8,
+            "recall": 0.5333,
+            "f1": 0.64
+          },
+          "EU_ID": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 5,
+            "precision": 0.8571,
+            "recall": 0.5455,
+            "f1": 0.6667
+          },
+          "FR": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "FR_POSTAL_CODE": {
+            "tp": 0,
+            "fp": 4,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "HEALTH_ENTITY": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "HOME": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "IBAN": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.8571,
+            "f1": 0.9231
+          },
+          "PERSON": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 18,
+            "precision": 1.0,
+            "recall": 0.1429,
+            "f1": 0.25
+          },
+          "PHONE": {
+            "tp": 9,
+            "fp": 8,
+            "fn": 2,
+            "precision": 0.5294,
+            "recall": 0.8182,
+            "f1": 0.6429
+          },
+          "SECRET": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 6,
+            "precision": 1.0,
+            "recall": 0.3333,
+            "f1": 0.5
+          },
+          "SSN": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8
+          },
+          "UK_NHS": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        },
+        "per_category_redaction": {
+          "clean_english_prose": {
+            "tp": 15,
+            "fp": 5,
+            "fn": 12,
+            "precision": 0.75,
+            "recall": 0.5556,
+            "f1": 0.6383
+          },
+          "eu_identifiers": {
+            "tp": 11,
+            "fp": 1,
+            "fn": 3,
+            "precision": 0.9167,
+            "recall": 0.7857,
+            "f1": 0.8462
+          },
+          "fr_es_text": {
+            "tp": 14,
+            "fp": 5,
+            "fn": 8,
+            "precision": 0.7368,
+            "recall": 0.6364,
+            "f1": 0.6829
+          },
+          "obfuscated_chat": {
+            "tp": 8,
+            "fp": 0,
+            "fn": 7,
+            "precision": 1.0,
+            "recall": 0.5333,
+            "f1": 0.6957
+          },
+          "secrets_code_env": {
+            "tp": 3,
+            "fp": 6,
+            "fn": 6,
+            "precision": 0.3333,
+            "recall": 0.3333,
+            "f1": 0.3333
+          }
+        },
+        "negative_docs": 8,
+        "negative_false_positives": 1
+      }
+    },
+    "ocultar-tier2-slm": {
+      "model_id": "iiiorg/piiranha-v1-detect-personal-information",
+      "cold_start_ms": 3618.54,
+      "latency_p50_ms": 266.332,
+      "latency_p95_ms": 346.267,
+      "peak_rss_mb": 905.77,
+      "metrics": {
+        "overall_typed": {
+          "tp": 26,
+          "fp": 47,
+          "fn": 61,
+          "precision": 0.3562,
+          "recall": 0.2989,
+          "f1": 0.325
+        },
+        "overall_redaction": {
+          "tp": 37,
+          "fp": 36,
+          "fn": 50,
+          "precision": 0.5068,
+          "recall": 0.4253,
+          "f1": 0.4625
+        },
+        "per_entity": {
+          "ADDRESS": {
+            "tp": 3,
+            "fp": 4,
+            "fn": 4,
+            "precision": 0.4286,
+            "recall": 0.4286,
+            "f1": 0.4286
+          },
+          "BUILDINGNUM": {
+            "tp": 0,
+            "fp": 7,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "CITY": {
+            "tp": 0,
+            "fp": 4,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "CREDIT_CARD": {
+            "tp": 3,
+            "fp": 3,
+            "fn": 0,
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6667
+          },
+          "EMAIL": {
+            "tp": 2,
+            "fp": 1,
+            "fn": 13,
+            "precision": 0.6667,
+            "recall": 0.1333,
+            "f1": 0.2222
+          },
+          "EU_ID": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 9,
+            "precision": 1.0,
+            "recall": 0.1818,
+            "f1": 0.3077
+          },
+          "IBAN": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 7,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "PERSON": {
+            "tp": 6,
+            "fp": 20,
+            "fn": 15,
+            "precision": 0.2308,
+            "recall": 0.2857,
+            "f1": 0.2553
+          },
+          "PHONE": {
+            "tp": 10,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.9091,
+            "f1": 0.9524
+          },
+          "SECRET": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 9,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "SOCIALNUM": {
+            "tp": 0,
+            "fp": 5,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "SSN": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "ZIPCODE": {
+            "tp": 0,
+            "fp": 3,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        },
+        "per_category_redaction": {
+          "clean_english_prose": {
+            "tp": 15,
+            "fp": 17,
+            "fn": 12,
+            "precision": 0.4688,
+            "recall": 0.5556,
+            "f1": 0.5085
+          },
+          "eu_identifiers": {
+            "tp": 7,
+            "fp": 0,
+            "fn": 7,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6667
+          },
+          "fr_es_text": {
+            "tp": 6,
+            "fp": 12,
+            "fn": 16,
+            "precision": 0.3333,
+            "recall": 0.2727,
+            "f1": 0.3
+          },
+          "obfuscated_chat": {
+            "tp": 9,
+            "fp": 6,
+            "fn": 6,
+            "precision": 0.6,
+            "recall": 0.6,
+            "f1": 0.6
+          },
+          "secrets_code_env": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 9,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        },
+        "negative_docs": 8,
+        "negative_false_positives": 0
+      }
+    },
+    "ocultar-combined": {
+      "cold_start_ms": 3618.54,
+      "latency_p50_ms": 155.523,
+      "latency_p95_ms": 309.834,
+      "peak_rss_mb": 971.26,
+      "metrics": {
+        "overall_typed": {
+          "tp": 52,
+          "fp": 34,
+          "fn": 35,
+          "precision": 0.6047,
+          "recall": 0.5977,
+          "f1": 0.6012
+        },
+        "overall_redaction": {
+          "tp": 60,
+          "fp": 26,
+          "fn": 27,
+          "precision": 0.6977,
+          "recall": 0.6897,
+          "f1": 0.6936
+        },
+        "per_entity": {
+          "ADDRESS": {
+            "tp": 6,
+            "fp": 3,
+            "fn": 1,
+            "precision": 0.6667,
+            "recall": 0.8571,
+            "f1": 0.75
+          },
+          "BUILDINGNUM": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "CREDIT_CARD": {
+            "tp": 3,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.75,
+            "recall": 1.0,
+            "f1": 0.8571
+          },
+          "DE": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "EMAIL": {
+            "tp": 10,
+            "fp": 2,
+            "fn": 5,
+            "precision": 0.8333,
+            "recall": 0.6667,
+            "f1": 0.7407
+          },
+          "EU_ID": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 5,
+            "precision": 0.8571,
+            "recall": 0.5455,
+            "f1": 0.6667
+          },
+          "FR": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "FR_POSTAL_CODE": {
+            "tp": 0,
+            "fp": 4,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "HEALTH_ENTITY": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "HOME": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "IBAN": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.8571,
+            "f1": 0.9231
+          },
+          "PERSON": {
+            "tp": 7,
+            "fp": 9,
+            "fn": 14,
+            "precision": 0.4375,
+            "recall": 0.3333,
+            "f1": 0.3784
+          },
+          "PHONE": {
+            "tp": 9,
+            "fp": 8,
+            "fn": 2,
+            "precision": 0.5294,
+            "recall": 0.8182,
+            "f1": 0.6429
+          },
+          "SECRET": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 6,
+            "precision": 1.0,
+            "recall": 0.3333,
+            "f1": 0.5
+          },
+          "SSN": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8
+          },
+          "UK_NHS": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        },
+        "per_category_redaction": {
+          "clean_english_prose": {
+            "tp": 19,
+            "fp": 10,
+            "fn": 8,
+            "precision": 0.6552,
+            "recall": 0.7037,
+            "f1": 0.6786
+          },
+          "eu_identifiers": {
+            "tp": 12,
+            "fp": 1,
+            "fn": 2,
+            "precision": 0.9231,
+            "recall": 0.8571,
+            "f1": 0.8889
+          },
+          "fr_es_text": {
+            "tp": 14,
+            "fp": 5,
+            "fn": 8,
+            "precision": 0.7368,
+            "recall": 0.6364,
+            "f1": 0.6829
+          },
+          "obfuscated_chat": {
+            "tp": 12,
+            "fp": 4,
+            "fn": 3,
+            "precision": 0.75,
+            "recall": 0.8,
+            "f1": 0.7742
+          },
+          "secrets_code_env": {
+            "tp": 3,
+            "fp": 6,
+            "fn": 6,
+            "precision": 0.3333,
+            "recall": 0.3333,
+            "f1": 0.3333
+          }
+        },
+        "negative_docs": 8,
+        "negative_false_positives": 1
+      },
+      "model_id": "iiiorg/piiranha-v1-detect-personal-information",
+      "refinery_peak_rss_mb": 64.4,
+      "slm_peak_rss_mb": 906.86
+    },
+    "presidio-default": {
+      "model_id": "presidio-analyzer (spacy en_core_web_lg)",
+      "cold_start_ms": 4231.61,
+      "latency_p50_ms": 8.505,
+      "latency_p95_ms": 13.088,
+      "peak_rss_mb": 1151.43,
+      "metrics": {
+        "overall_typed": {
+          "tp": 54,
+          "fp": 75,
+          "fn": 33,
+          "precision": 0.4186,
+          "recall": 0.6207,
+          "f1": 0.5
+        },
+        "overall_redaction": {
+          "tp": 64,
+          "fp": 65,
+          "fn": 23,
+          "precision": 0.4961,
+          "recall": 0.7356,
+          "f1": 0.5926
+        },
+        "per_entity": {
+          "ADDRESS": {
+            "tp": 4,
+            "fp": 15,
+            "fn": 3,
+            "precision": 0.2105,
+            "recall": 0.5714,
+            "f1": 0.3077
+          },
+          "AU_ACN": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "CREDIT_CARD": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "DATE_TIME": {
+            "tp": 0,
+            "fp": 8,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "EMAIL": {
+            "tp": 10,
+            "fp": 0,
+            "fn": 5,
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8
+          },
+          "EU_ID": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 11,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "IBAN": {
+            "tp": 7,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "IN_PAN": {
+            "tp": 0,
+            "fp": 3,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "PERSON": {
+            "tp": 20,
+            "fp": 10,
+            "fn": 1,
+            "precision": 0.6667,
+            "recall": 0.9524,
+            "f1": 0.7843
+          },
+          "PHONE": {
+            "tp": 10,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.9091,
+            "f1": 0.9524
+          },
+          "SECRET": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 9,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "SG_NRIC_FIN": {
+            "tp": 0,
+            "fp": 2,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "SSN": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "URL": {
+            "tp": 0,
+            "fp": 18,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "US_BANK_NUMBER": {
+            "tp": 0,
+            "fp": 7,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "US_DRIVER_LICENSE": {
+            "tp": 0,
+            "fp": 10,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "US_ITIN": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        },
+        "per_category_redaction": {
+          "clean_english_prose": {
+            "tp": 26,
+            "fp": 19,
+            "fn": 1,
+            "precision": 0.5778,
+            "recall": 0.963,
+            "f1": 0.7222
+          },
+          "eu_identifiers": {
+            "tp": 11,
+            "fp": 12,
+            "fn": 3,
+            "precision": 0.4783,
+            "recall": 0.7857,
+            "f1": 0.5946
+          },
+          "fr_es_text": {
+            "tp": 18,
+            "fp": 18,
+            "fn": 4,
+            "precision": 0.5,
+            "recall": 0.8182,
+            "f1": 0.6207
+          },
+          "obfuscated_chat": {
+            "tp": 9,
+            "fp": 5,
+            "fn": 6,
+            "precision": 0.6429,
+            "recall": 0.6,
+            "f1": 0.6207
+          },
+          "secrets_code_env": {
+            "tp": 0,
+            "fp": 11,
+            "fn": 9,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        },
+        "negative_docs": 8,
+        "negative_false_positives": 6
+      }
+    },
+    "gliner-pii": {
+      "model_id": "urchade/gliner_multi_pii-v1",
+      "cold_start_ms": 9963.47,
+      "latency_p50_ms": 197.996,
+      "latency_p95_ms": 393.335,
+      "peak_rss_mb": 2689.04,
+      "metrics": {
+        "overall_typed": {
+          "tp": 73,
+          "fp": 25,
+          "fn": 14,
+          "precision": 0.7449,
+          "recall": 0.8391,
+          "f1": 0.7892
+        },
+        "overall_redaction": {
+          "tp": 76,
+          "fp": 22,
+          "fn": 11,
+          "precision": 0.7755,
+          "recall": 0.8736,
+          "f1": 0.8216
+        },
+        "per_entity": {
+          "ADDRESS": {
+            "tp": 7,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "CREDIT_CARD": {
+            "tp": 3,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.75,
+            "recall": 1.0,
+            "f1": 0.8571
+          },
+          "EMAIL": {
+            "tp": 13,
+            "fp": 0,
+            "fn": 2,
+            "precision": 1.0,
+            "recall": 0.8667,
+            "f1": 0.9286
+          },
+          "EU_ID": {
+            "tp": 5,
+            "fp": 1,
+            "fn": 6,
+            "precision": 0.8333,
+            "recall": 0.4545,
+            "f1": 0.5882
+          },
+          "IBAN": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 3,
+            "precision": 1.0,
+            "recall": 0.5714,
+            "f1": 0.7273
+          },
+          "PERSON": {
+            "tp": 21,
+            "fp": 21,
+            "fn": 0,
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6667
+          },
+          "PHONE": {
+            "tp": 11,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "SECRET": {
+            "tp": 6,
+            "fp": 1,
+            "fn": 3,
+            "precision": 0.8571,
+            "recall": 0.6667,
+            "f1": 0.75
+          },
+          "SSN": {
+            "tp": 3,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.75,
+            "recall": 1.0,
+            "f1": 0.8571
+          }
+        },
+        "per_category_redaction": {
+          "clean_english_prose": {
+            "tp": 27,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "eu_identifiers": {
+            "tp": 10,
+            "fp": 3,
+            "fn": 4,
+            "precision": 0.7692,
+            "recall": 0.7143,
+            "f1": 0.7407
+          },
+          "fr_es_text": {
+            "tp": 20,
+            "fp": 0,
+            "fn": 2,
+            "precision": 1.0,
+            "recall": 0.9091,
+            "f1": 0.9524
+          },
+          "obfuscated_chat": {
+            "tp": 13,
+            "fp": 17,
+            "fn": 2,
+            "precision": 0.4333,
+            "recall": 0.8667,
+            "f1": 0.5778
+          },
+          "secrets_code_env": {
+            "tp": 6,
+            "fp": 2,
+            "fn": 3,
+            "precision": 0.75,
+            "recall": 0.6667,
+            "f1": 0.7059
+          }
+        },
+        "negative_docs": 8,
+        "negative_false_positives": 2
+      }
+    }
+  },
+  "streaming_ttft": {
+    "runs": 30,
+    "direct_p50_ms": 0.226,
+    "direct_p95_ms": 0.311,
+    "proxied_p50_ms": 5.136,
+    "proxied_p95_ms": 6.081,
+    "added_p50_ms": 4.91,
+    "added_p95_ms": 5.7700000000000005,
+    "rehydrated_ok": true
+  }
+}
