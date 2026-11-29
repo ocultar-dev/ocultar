@@ -17,7 +17,12 @@ from pathlib import Path
 
 import httpx
 
-from ocultar_guardrail import OcultarGuardrail, TOKEN_RE, split_at_token_boundary
+from ocultar_guardrail import (
+    OcultarGuardrail,
+    OcultarGuardrailError,
+    TOKEN_RE,
+    split_at_token_boundary,
+)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
@@ -243,6 +248,124 @@ class TestOcultarGuardrail(unittest.TestCase):
                 await g.async_pre_call_hook(None, None, data, "completion")
 
         asyncio.run(run())
+
+    def test_fail_closed_on_malformed_refine_response(self) -> None:
+        """A 200 response without a string `refined` field must block, never pass raw text."""
+        for body in (b"{}", b'{"refined": null}', b'{"refined": 42}', b"not json"):
+            with _StubServer(200, body) as url:
+                g = self._guardrail(ocultar_url=url, timeout=2.0)
+                data = {
+                    "model": "gpt-4o",
+                    "messages": [{"role": "user", "content": "Email jane.roe@example.com"}],
+                }
+
+                async def run() -> None:
+                    with self.assertRaises(OcultarGuardrailError):
+                        await g.async_pre_call_hook(None, None, data, "completion")
+
+                asyncio.run(run())
+                self.assertEqual(
+                    data["messages"][0]["content"],
+                    "Email jane.roe@example.com",
+                    "request must not be partially mutated into an unmasked-but-sent state",
+                )
+
+    def test_fail_closed_on_policy_block(self) -> None:
+        with _StubServer(403, b'{"error": "policy_violation"}') as url:
+            g = self._guardrail(ocultar_url=url, timeout=2.0)
+            data = {"model": "gpt-4o", "messages": [{"role": "user", "content": "hi"}]}
+
+            async def run() -> None:
+                with self.assertRaises(httpx.HTTPStatusError):
+                    await g.async_pre_call_hook(None, None, data, "completion")
+
+            asyncio.run(run())
+
+    def test_pre_call_masks_prompt_and_input_fields(self) -> None:
+        """text_completion (`prompt`) and embeddings/responses (`input`) must be masked too."""
+        g = self._guardrail()
+        cases = [
+            ({"model": "m", "prompt": "Email jane.roe@example.com"}, "text_completion", "prompt"),
+            ({"model": "m", "prompt": ["Email jane.roe@example.com"]}, "text_completion", "prompt"),
+            ({"model": "m", "input": "Email jane.roe@example.com"}, "embeddings", "input"),
+            ({"model": "m", "input": ["Email jane.roe@example.com"]}, "embeddings", "input"),
+        ]
+
+        async def run() -> None:
+            for data, call_type, key in cases:
+                masked = await g.async_pre_call_hook(None, None, data, call_type)
+                flat = json.dumps(masked[key])
+                self.assertNotIn("jane.roe@example.com", flat, f"{call_type}/{key} leaked")
+                self.assertTrue(TOKEN_RE.search(flat), f"{call_type}/{key} not tokenized")
+
+        asyncio.run(run())
+
+    def test_pre_call_masks_tool_call_arguments_in_history(self) -> None:
+        """Earlier assistant tool calls carry PII in function.arguments; mask them, keep JSON valid."""
+        g = self._guardrail()
+        args = json.dumps({"to": "jane.roe@example.com", "note": 'say "hi"\nthanks'})
+        data = {
+            "model": "gpt-4o",
+            "messages": [
+                {"role": "user", "content": "Send the note"},
+                {
+                    "role": "assistant",
+                    "content": None,
+                    "tool_calls": [
+                        {
+                            "id": "call_1",
+                            "type": "function",
+                            "function": {"name": "send_email", "arguments": args},
+                        }
+                    ],
+                },
+                {"role": "tool", "tool_call_id": "call_1", "content": "sent to jane.roe@example.com"},
+            ],
+        }
+
+        async def run() -> None:
+            masked = await g.async_pre_call_hook(None, None, data, "completion")
+            new_args = masked["messages"][1]["tool_calls"][0]["function"]["arguments"]
+            self.assertNotIn("jane.roe@example.com", new_args)
+            parsed = json.loads(new_args)  # must still be valid JSON
+            self.assertTrue(TOKEN_RE.fullmatch(parsed["to"]))
+            self.assertEqual(parsed["note"], 'say "hi"\nthanks')
+            self.assertNotIn("jane.roe@example.com", masked["messages"][2]["content"])
+
+        asyncio.run(run())
+
+
+class _StubServer:
+    """Minimal local HTTP server returning a fixed status/body, for fail-closed tests."""
+
+    def __init__(self, status: int, body: bytes) -> None:
+        import http.server
+        import threading
+
+        status_, body_ = status, body
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_POST(self) -> None:  # noqa: N802
+                self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                self.send_response(status_)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body_)))
+                self.end_headers()
+                self.wfile.write(body_)
+
+            def log_message(self, *a: object) -> None:
+                pass
+
+        self._srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        self._thread = threading.Thread(target=self._srv.serve_forever, daemon=True)
+
+    def __enter__(self) -> str:
+        self._thread.start()
+        return f"http://127.0.0.1:{self._srv.server_address[1]}"
+
+    def __exit__(self, *exc: object) -> None:
+        self._srv.shutdown()
+        self._srv.server_close()
 
 
 if __name__ == "__main__":

@@ -20,6 +20,7 @@ Hooks implemented against LiteLLM's current CustomGuardrail interface
 
 from __future__ import annotations
 
+import copy
 import os
 import re
 from typing import Any, AsyncGenerator, AsyncIterable, Literal, Optional
@@ -71,6 +72,10 @@ def split_at_token_boundary(text: str) -> tuple[str, str]:
     return text, ""
 
 
+class OcultarGuardrailError(RuntimeError):
+    """Raised when a request cannot be safely masked. LiteLLM then blocks the call."""
+
+
 class OcultarGuardrail(CustomGuardrail):
     """Zero-egress PII masking and re-hydration guardrail backed by local Ocultar Refinery."""
 
@@ -108,8 +113,15 @@ class OcultarGuardrail(CustomGuardrail):
                 content=text.encode("utf-8"),
             )
             resp.raise_for_status()
-        data = resp.json()
-        return str(data.get("refined", text))
+        try:
+            data = resp.json()
+        except ValueError as exc:
+            raise OcultarGuardrailError("Ocultar /api/refine returned non-JSON body") from exc
+        refined = data.get("refined") if isinstance(data, dict) else None
+        if not isinstance(refined, str):
+            # Fail closed: never fall back to the original (unmasked) text.
+            raise OcultarGuardrailError("Ocultar /api/refine response has no string 'refined' field")
+        return refined
 
     async def _reveal(self, tokens: list[str]) -> dict[str, str]:
         """Restore specific vault tokens via Ocultar POST /api/reveal."""
@@ -150,6 +162,31 @@ class OcultarGuardrail(CustomGuardrail):
         lookup = cache if cache is not None else resolved
         return TOKEN_RE.sub(lambda m: lookup.get(m.group(0), m.group(0)), text)
 
+    async def _mask(self, value: Any, tokens: list[str]) -> Any:
+        """Mask a prompt-like value: str, list of str, or list of content parts."""
+        if isinstance(value, str):
+            if not value:
+                return value
+            refined = await self._refine(value)
+            tokens.extend(TOKEN_RE.findall(refined))
+            return refined
+        if isinstance(value, list):
+            out = []
+            for item in value:
+                if isinstance(item, (str, list)):
+                    out.append(await self._mask(item, tokens))
+                elif isinstance(item, dict):
+                    if isinstance(item.get("text"), str):
+                        item = {**item, "text": await self._mask(item["text"], tokens)}
+                    out.append(item)
+                elif isinstance(item, int) and not isinstance(item, bool):
+                    # Pre-tokenized prompt (token IDs): cannot be inspected, so block.
+                    raise OcultarGuardrailError("Cannot mask token-ID prompts; send text instead")
+                else:
+                    out.append(item)
+            return out
+        return value
+
     async def async_pre_call_hook(
         self,
         user_api_key_dict: Any,
@@ -157,36 +194,46 @@ class OcultarGuardrail(CustomGuardrail):
         data: dict[str, Any],
         call_type: str,
     ) -> dict[str, Any]:
-        """Mask PII in outbound messages before the LLM call (fail-closed)."""
+        """Mask PII in outbound messages before the LLM call (fail-closed).
+
+        Covers chat `messages` (content strings and text parts, assistant
+        `tool_calls[].function.arguments`, legacy `function_call.arguments`),
+        text-completion `prompt`, and embeddings/responses `input`. Works on a
+        copy, so an Ocultar failure raises without leaving `data` half-masked.
+        """
         if not self.should_run_guardrail(data=data, event_type=GuardrailEventHooks.pre_call):
             return data
 
-        messages = data.get("messages")
-        if not isinstance(messages, list):
-            return data
-
+        out = copy.deepcopy(data)
         collected_tokens: list[str] = []
-        for msg in messages:
-            if not isinstance(msg, dict):
-                continue
-            content = msg.get("content")
-            if isinstance(content, str) and content:
-                refined = await self._refine(content)
-                msg["content"] = refined
-                collected_tokens.extend(TOKEN_RE.findall(refined))
-            elif isinstance(content, list):
-                for part in content:
-                    if isinstance(part, dict) and isinstance(part.get("text"), str) and part["text"]:
-                        refined = await self._refine(part["text"])
-                        part["text"] = refined
-                        collected_tokens.extend(TOKEN_RE.findall(refined))
+
+        messages = out.get("messages")
+        if isinstance(messages, list):
+            for msg in messages:
+                if not isinstance(msg, dict):
+                    continue
+                if "content" in msg:
+                    msg["content"] = await self._mask(msg["content"], collected_tokens)
+                calls = msg.get("tool_calls")
+                fns = [tc.get("function") for tc in calls if isinstance(tc, dict)] if isinstance(calls, list) else []
+                if isinstance(msg.get("function_call"), dict):
+                    fns.append(msg["function_call"])
+                for fn in fns:
+                    if isinstance(fn, dict) and isinstance(fn.get("arguments"), str):
+                        # /api/refine parses JSON bodies and masks string values,
+                        # so the result stays valid JSON.
+                        fn["arguments"] = await self._mask(fn["arguments"], collected_tokens)
+
+        for key in ("prompt", "input"):
+            if key in out:
+                out[key] = await self._mask(out[key], collected_tokens)
 
         if collected_tokens:
-            meta = data.setdefault("metadata", {})
+            meta = out.setdefault("metadata", {})
             if isinstance(meta, dict):
                 meta["ocultar_tokens"] = list(dict.fromkeys(collected_tokens))
 
-        return data
+        return out
 
     async def async_post_call_success_hook(
         self,

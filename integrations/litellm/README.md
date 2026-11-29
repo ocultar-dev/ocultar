@@ -24,3 +24,17 @@ Thin LiteLLM `CustomGuardrail` integration that routes outbound prompts through 
 ```bash
 python3 -m unittest discover -s integrations/litellm -p 'test_*.py' -v
 ```
+
+## What gets masked (fail-closed)
+
+The pre-call hook masks:
+- chat `messages[].content`, both plain strings and `text` content parts
+- assistant `tool_calls[].function.arguments` and legacy `function_call.arguments` from earlier turns (the result is still valid JSON)
+- `prompt` (text completion) and `input` (embeddings / Responses API)
+
+If Ocultar is unreachable, returns an HTTP error (including a `403` policy block), or returns a response without a string `refined` field, the hook raises an error and LiteLLM blocks the call. Raw text is never sent as a fallback. Pre-tokenized prompts (lists of token IDs) can't be inspected, so they're blocked too.
+
+## Known limitations
+
+- Re-hydration covers `message.content` and streamed `delta.content`. Tool-call arguments in **responses** (`tool_calls` / `delta.tool_calls`) are passed through still tokenized.
+- Images, audio and file parts aren't inspected.
