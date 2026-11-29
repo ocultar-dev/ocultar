@@ -117,7 +117,7 @@ func TestStreaming_ArbitraryChunkBoundaries_ExhaustiveAndFuzzed(t *testing.T) {
 	}
 
 	// 1c. Deterministic random multi-chunk splits (250 trials, 2..15 chunks each)
-	rng := rand.New(rand.NewSource(42))
+	rng := rand.New(rand.NewSource(42)) //nolint:gosec // fixed seed for reproducible split points, not security-sensitive
 	for trial := 0; trial < 250; trial++ {
 		nSplits := 1 + rng.Intn(14)
 		cuts := make([]int, nSplits)
