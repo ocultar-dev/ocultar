@@ -25,8 +25,21 @@ RUN uv venv --python 3.12 /opt/bench-venv && \
     uv pip install --python /opt/bench-venv/bin/python \
       https://github.com/explosion/spacy-models/releases/download/en_core_web_lg-3.7.1/en_core_web_lg-3.7.1-py3-none-any.whl
 
+# Separate interpreter for Ocultar's default Tier 2 model (openai/privacy-filter),
+# which needs transformers>=5.6; gliner 0.2.13 above pins transformers<5.
+RUN uv venv --python 3.12 /opt/slm-venv && \
+    uv pip install --python /opt/slm-venv/bin/python \
+      --index-strategy unsafe-best-match \
+      --extra-index-url https://download.pytorch.org/whl/cpu \
+      "torch==2.15.0+cpu" \
+      "transformers==5.24.1" \
+      "fastapi==0.165.0" \
+      "uvicorn==0.55.0" \
+      "pydantic==2.14.4"
+
 WORKDIR /workspace
 ENV BENCH_PYTHON=/opt/bench-venv/bin/python
+ENV BENCH_SLM_PYTHON=/opt/slm-venv/bin/python
 ENV CGO_ENABLED=1
 
-CMD ["/opt/bench-venv/bin/python", "benchmarks/run_benchmarks.py", "--python-ml", "/opt/bench-venv/bin/python"]
+CMD ["/opt/bench-venv/bin/python", "benchmarks/run_benchmarks.py", "--python-ml", "/opt/bench-venv/bin/python", "--python-slm", "/opt/slm-venv/bin/python"]

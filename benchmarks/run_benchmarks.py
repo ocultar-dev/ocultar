@@ -47,12 +47,18 @@ BENCH_DIR = Path(__file__).resolve().parent
 DATASET_PATH = BENCH_DIR / "dataset.jsonl"
 RESULTS_DIR = BENCH_DIR / "results"
 
-PRIVACY_FILTER_MODEL_ID = os.getenv(
-    "BENCH_SLM_MODEL", "iiiorg/piiranha-v1-detect-personal-information"
-)
-PRIVACY_FILTER_SCHEMA = os.getenv("BENCH_SLM_SCHEMA", "piiranha")
+# Ocultar's shipped Tier 2 default. It needs transformers>=5.6, which conflicts
+# with gliner's transformers<5 pin, so it runs from its own interpreter
+# (--python-slm / BENCH_SLM_PYTHON).
+PRIVACY_FILTER_MODEL_ID = os.getenv("BENCH_SLM_MODEL", "openai/privacy-filter")
+PRIVACY_FILTER_SCHEMA = os.getenv("BENCH_SLM_SCHEMA", "privacy-filter")
 GLINER_MODEL_ID = "urchade/gliner_multi_pii-v1"
 SPACY_MODEL_ID = "en_core_web_lg"
+
+# Entity types with gold labels. Predictions of any other type that don't
+# overlap a gold entity (e.g. a URL or date the corpus doesn't label) are
+# excluded from scoring for every system and reported as "unscored".
+SCORED_TYPES = {"PERSON", "EMAIL", "PHONE", "SSN", "ADDRESS", "IBAN", "EU_ID", "CREDIT_CARD", "SECRET"}
 
 TOKEN_RE = re.compile(r"\[([A-Z0-9_]+)_(?:[0-9a-f]{16}|\d+)\]")
 
@@ -327,10 +333,17 @@ def evaluate_predictions(
     overall_redaction = {"tp": 0, "fp": 0, "fn": 0}
     neg_fp_count = 0
     neg_doc_count = 0
+    unscored_count = 0
 
     for rec in dataset:
         golds = rec["entities"]
-        preds = preds_by_id.get(rec["id"], [])
+        raw_preds = preds_by_id.get(rec["id"], [])
+        preds = [
+            p for p in raw_preds
+            if p["type"] in SCORED_TYPES
+            or any(span_overlap_ratio(g["start"], g["end"], p["start"], p["end"]) > 0 for g in golds)
+        ]
+        unscored_count += len(raw_preds) - len(preds)
         cat = rec["category"]
 
         if not golds:
@@ -410,6 +423,7 @@ def evaluate_predictions(
         "per_category_redaction": {k: prf(v) for k, v in sorted(per_cat_redaction.items())},
         "negative_docs": neg_doc_count,
         "negative_false_positives": neg_fp_count,
+        "unscored_predictions": unscored_count,
     }
 
 
@@ -503,8 +517,15 @@ def run_slm_and_combined_bench(
     refinery_bin: Path,
     py_bin: str,
     tmp_dir: Path,
+    script: str = "serve_privacy_filter.py",
+    model_id: str = PRIVACY_FILTER_MODEL_ID,
+    extra_env: dict[str, str] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Start privacy-filter sidecar once, measure standalone SLM and Ocultar combined."""
+    """Start a Tier 2 sidecar once; measure it standalone and behind the Ocultar Refinery.
+
+    Any sidecar speaking the POST /scan + GET /health contract works here, which
+    is how Ocultar swaps detectors in production (SLM_SIDECAR_URL).
+    """
     slm_port = pick_free_port()
     env = os.environ.copy()
     env.update({
@@ -512,7 +533,8 @@ def run_slm_and_combined_bench(
         "PRIVACY_FILTER_MODEL_PATH": PRIVACY_FILTER_MODEL_ID,
         "MODEL_SCHEMA": PRIVACY_FILTER_SCHEMA,
     })
-    slm_script = REPO_ROOT / "apps" / "slm-engine" / "python" / "serve_privacy_filter.py"
+    env.update(extra_env or {})
+    slm_script = REPO_ROOT / "apps" / "slm-engine" / "python" / script
     t0 = time.perf_counter()
     slm_proc = subprocess.Popen(
         [py_bin, str(slm_script)],
@@ -545,7 +567,7 @@ def run_slm_and_combined_bench(
 
         slm_rss_mb = read_proc_vmhwm_mb(slm_proc.pid)
         slm_result = {
-            "model_id": PRIVACY_FILTER_MODEL_ID,
+            "model_id": model_id,
             "cold_start_ms": slm_cold_ms,
             "latency_p50_ms": percentile(latencies, 0.50),
             "latency_p95_ms": percentile(latencies, 0.95),
@@ -562,7 +584,7 @@ def run_slm_and_combined_bench(
             tmp_dir=tmp_dir,
         )
         slm_rss_after = read_proc_vmhwm_mb(slm_proc.pid)
-        combined["model_id"] = PRIVACY_FILTER_MODEL_ID
+        combined["model_id"] = model_id
         combined["refinery_peak_rss_mb"] = combined["peak_rss_mb"]
         combined["slm_peak_rss_mb"] = slm_rss_after
         combined["peak_rss_mb"] = round(combined["refinery_peak_rss_mb"] + slm_rss_after, 2)
@@ -682,22 +704,27 @@ def run_ttft_bench() -> dict[str, Any]:
     return json.loads(proc.stdout)
 
 
-def collect_env_info(py_bin: str) -> dict[str, Any]:
+def collect_env_info(py_bin: str, slm_py_bin: str) -> dict[str, Any]:
     def cmd_out(cmd: list[str]) -> str:
         try:
             return subprocess.check_output(cmd, cwd=str(REPO_ROOT), text=True, stderr=subprocess.DEVNULL).strip()
         except Exception:
             return "unknown"
 
-    pkg_versions = cmd_out([
-        py_bin,
-        "-c",
-        (
-            "import importlib.metadata as m, json; "
-            "pkgs=['presidio-analyzer','spacy','gliner','transformers','torch','fastapi']; "
-            "print(json.dumps({p: m.version(p) for p in pkgs}))"
-        ),
-    ])
+    def versions(py: str, pkgs: list[str]) -> dict[str, str]:
+        out = cmd_out([
+            py,
+            "-c",
+            (
+                "import importlib.metadata as m, json; "
+                f"pkgs={pkgs!r}; "
+                "print(json.dumps({p: m.version(p) for p in pkgs}))"
+            ),
+        ])
+        return json.loads(out) if out.startswith("{") else {}
+
+    ml_pkgs = versions(py_bin, ["presidio-analyzer", "spacy", "gliner", "transformers", "torch", "fastapi"])
+    slm_pkgs = versions(slm_py_bin, ["transformers", "torch", "fastapi"])
     cpu_model = platform.processor()
     try:
         for line in Path("/proc/cpuinfo").read_text(encoding="utf-8").splitlines():
@@ -716,7 +743,8 @@ def collect_env_info(py_bin: str) -> dict[str, Any]:
         "cpu_count": os.cpu_count(),
         "go_version": cmd_out(["go", "version"]),
         "python_version": cmd_out([py_bin, "--version"]),
-        "packages": json.loads(pkg_versions) if pkg_versions.startswith("{") else {},
+        "packages": ml_pkgs,
+        "packages_slm": slm_pkgs,
         "models": {
             "ocultar_tier2": PRIVACY_FILTER_MODEL_ID,
             "presidio": SPACY_MODEL_ID,
@@ -725,105 +753,138 @@ def collect_env_info(py_bin: str) -> dict[str, Any]:
     }
 
 
+SYSTEM_ORDER = [
+    "ocultar-tier1",
+    "ocultar-tier2-slm",
+    "ocultar-combined",
+    "ocultar-gliner",
+    "presidio-default",
+    "gliner-pii",
+]
+SYSTEM_DESCRIPTIONS = {
+    "ocultar-tier1": "Ocultar deterministic Go tiers only (`SLM_ADAPTER=none`)",
+    "ocultar-tier2-slm": "Ocultar's Tier 2 sidecar called directly, no Go tiers",
+    "ocultar-combined": "Ocultar Go tiers + Tier 2 sidecar (shipped default model)",
+    "ocultar-gliner": "Ocultar Go tiers + GLiNER as the Tier 2 sidecar (`serve_gliner.py`)",
+    "presidio-default": "Presidio `AnalyzerEngine`, default recognizers",
+    "gliner-pii": "GLiNER called directly, no Ocultar",
+}
+LOW_N = 10  # per-entity cells with fewer gold examples than this are flagged
+
+
 def render_markdown(report: dict[str, Any]) -> str:
     env = report["environment"]
     systems = report["systems"]
     ttft = report["streaming_ttft"]
     ds = report["dataset"]
+    order = [n for n in SYSTEM_ORDER if n in systems]
+
+    gold_n: dict[str, int] = {}
+    for name in order:
+        for et, m in systems[name]["metrics"]["per_entity"].items():
+            if et in SCORED_TYPES:
+                gold_n[et] = max(gold_n.get(et, 0), m["tp"] + m["fn"])
 
     lines: list[str] = [
         "# Ocultar Benchmark Results",
         "",
-        "Reproducible benchmark comparing Ocultar (deterministic Go tiers, Tier 2 SLM standalone, and combined), Microsoft Presidio, and GLiNER-PII on a 100% synthetic multi-domain corpus.",
+        "Generated by `benchmarks/run_benchmarks.py`. Every number below comes from the run described in this section; re-run with `make bench`.",
         "",
-        "## Environment & Provenance",
+        "## Environment and provenance",
         "",
         f"- **Date (UTC):** `{env['timestamp_utc']}`",
-        f"- **Commit SHA:** `{env['commit_sha']}` (branch `{env['branch']}`)",
-        f"- **Hardware:** `{env['cpu']}` ({env['cpu_count']} vCPUs)",
+        f"- **Commit:** `{env['commit_sha']}` (branch `{env['branch']}`)",
+        f"- **Hardware:** `{env['cpu']}` ({env['cpu_count']} vCPUs), CPU only",
         f"- **OS:** `{env['os']}`",
         f"- **Go:** `{env['go_version']}`",
-        f"- **Python (ML workers):** `{env['python_version']}`",
-        f"- **Pinned models:** Ocultar Tier 2 = `{env['models']['ocultar_tier2']}`, Presidio = `{env['models']['presidio']}`, GLiNER = `{env['models']['gliner']}`",
-        f"- **Pinned packages:** `{json.dumps(env['packages'])}`",
-        f"- **Dataset:** `{ds['total_records']}` synthetic records (`{ds['total_gold_entities']}` gold entities, `{ds['negative_docs']}` clean negative docs) across 5 categories: `clean_english_prose`, `obfuscated_chat`, `eu_identifiers`, `fr_es_text`, `secrets_code_env`.",
+        f"- **Python:** `{env['python_version']}`",
+        f"- **Models:** Ocultar Tier 2 = `{env['models']['ocultar_tier2']}`, GLiNER = `{env['models']['gliner']}`, Presidio NLP = `{env['models']['presidio']}`",
+        f"- **Packages (Presidio/GLiNER interpreter):** `{json.dumps(env['packages'])}`",
+        f"- **Packages (Tier 2 sidecar interpreter):** `{json.dumps(env.get('packages_slm', {}))}`",
+        f"- **Dataset:** {ds['total_records']} synthetic records, {ds['total_gold_entities']} gold entities, {ds['negative_docs']} negative (PII-free) docs, 5 categories.",
         "",
-        "> **Scoring methodology:** Exact character offsets are compared between gold labels and predicted spans. A prediction counts as TP when it overlaps ≥50% of the gold span. **Typed F1** also requires the canonical entity type to match (`PERSON`, `EMAIL`, `PHONE`, `SSN`, `ADDRESS`, `IBAN`, `EU_ID`, `SECRET`, `CREDIT_CARD`); **Redaction F1** is type-agnostic (measures whether sensitive spans were masked regardless of label name).",
+        "## Systems",
         "",
-        "## Overall Summary",
-        "",
-        "| System | Redaction P | Redaction R | Redaction F1 | Typed F1 | Neg-Doc FPs | Latency p50 (ms) | Latency p95 (ms) | Peak RSS (MB) | Cold Start (ms) |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
-
-    order = ["ocultar-tier1", "ocultar-tier2-slm", "ocultar-combined", "presidio-default", "gliner-pii"]
+    lines += [f"- `{n}`: {SYSTEM_DESCRIPTIONS[n]}" for n in order]
+    lines += [
+        "",
+        "## Scoring",
+        "",
+        "- A prediction matches a gold entity when it covers at least 50% of the gold span.",
+        "- **Redaction F1** ignores labels: was the sensitive span masked at all? This is what matters for a redaction proxy.",
+        "- **Typed F1** also requires the right entity type.",
+        f"- Only these types have gold labels: {', '.join(sorted(SCORED_TYPES))}. Predictions of other types (e.g. URL, DATE) that don't overlap a gold entity are excluded for every system and shown as *Unscored*.",
+        "- Peak RSS for systems with a sidecar is the Go process plus the Python sidecar.",
+        "",
+        "## Overall",
+        "",
+        "| System | Redaction P | Redaction R | Redaction F1 | Typed F1 | FPs on negative docs | Unscored | Latency p50 (ms) | Latency p95 (ms) | Peak RSS (MB) | Cold start (ms) |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
     for name in order:
-        if name not in systems:
-            continue
         s = systems[name]
-        red = s["metrics"]["overall_redaction"]
-        typ = s["metrics"]["overall_typed"]
+        m = s["metrics"]
+        red, typ = m["overall_redaction"], m["overall_typed"]
         lines.append(
             f"| `{name}` | {red['precision']:.3f} | {red['recall']:.3f} | **{red['f1']:.3f}** | "
-            f"{typ['f1']:.3f} | {s['metrics']['negative_false_positives']} | "
+            f"{typ['f1']:.3f} | {m['negative_false_positives']} | {m.get('unscored_predictions', 0)} | "
             f"{s['latency_p50_ms']:.2f} | {s['latency_p95_ms']:.2f} | "
             f"{s['peak_rss_mb']:.1f} | {s['cold_start_ms']:.1f} |"
         )
 
-    lines.extend([
+    lines += [
         "",
-        "## Per-Entity Typed Precision / Recall / F1",
+        f"## Per-entity typed F1 (cells marked † have fewer than {LOW_N} gold examples: treat as anecdotal)",
         "",
-        "| Entity Type | `ocultar-tier1` (P/R/F1) | `ocultar-tier2-slm` (P/R/F1) | `ocultar-combined` (P/R/F1) | `presidio-default` (P/R/F1) | `gliner-pii` (P/R/F1) |",
-        "|---|---|---|---|---|---|",
-    ])
-    entity_types = ["PERSON", "EMAIL", "PHONE", "SSN", "ADDRESS", "IBAN", "EU_ID", "CREDIT_CARD", "SECRET"]
-    for et in entity_types:
-        row = [f"**{et}**"]
+        "| Entity | n | " + " | ".join(f"`{n}`" for n in order) + " |",
+        "|---|---:|" + "---:|" * len(order),
+    ]
+    for et in ["PERSON", "EMAIL", "PHONE", "SSN", "ADDRESS", "IBAN", "EU_ID", "CREDIT_CARD", "SECRET"]:
+        n = gold_n.get(et, 0)
+        mark = " †" if n < LOW_N else ""
+        row = [f"**{et}**", str(n)]
         for name in order:
-            m = systems.get(name, {}).get("metrics", {}).get("per_entity", {}).get(et)
-            if not m:
-                row.append("0.00 / 0.00 / 0.00")
-            else:
-                row.append(f"{m['precision']:.2f} / {m['recall']:.2f} / **{m['f1']:.2f}**")
+            m = systems[name]["metrics"]["per_entity"].get(et)
+            row.append(f"{m['f1']:.2f}{mark}" if m else f"0.00{mark}")
         lines.append("| " + " | ".join(row) + " |")
 
-    lines.extend([
+    lines += [
         "",
-        "## Per-Category Redaction F1 (Type-Agnostic Span Overlap ≥50%)",
+        "## Per-category redaction F1",
         "",
-        "| Category | `ocultar-tier1` | `ocultar-tier2-slm` | `ocultar-combined` | `presidio-default` | `gliner-pii` |",
-        "|---|---:|---:|---:|---:|---:|",
-    ])
-    categories = ["clean_english_prose", "obfuscated_chat", "eu_identifiers", "fr_es_text", "secrets_code_env"]
-    for cat in categories:
+        "| Category | " + " | ".join(f"`{n}`" for n in order) + " |",
+        "|---|" + "---:|" * len(order),
+    ]
+    for cat in ["clean_english_prose", "obfuscated_chat", "eu_identifiers", "fr_es_text", "secrets_code_env"]:
         row = [f"`{cat}`"]
         for name in order:
-            m = systems.get(name, {}).get("metrics", {}).get("per_category_redaction", {}).get(cat)
+            m = systems[name]["metrics"]["per_category_redaction"].get(cat)
             row.append(f"{m['f1']:.3f}" if m else "0.000")
         lines.append("| " + " | ".join(row) + " |")
 
-    lines.extend([
+    lines += [
         "",
-        "## Streaming Proxy Added Time-to-First-Token (`apps/sombra`)",
+        "## Streaming: added time-to-first-token through `apps/sombra`",
         "",
-        f"Measured over `{ttft['runs']}` runs of `POST /v1/chat/completions` (`stream: true`) against a local mock SSE upstream emitting 10-byte chunks (splitting tokens across SSE boundaries):",
+        f"{ttft['runs']} runs of `POST /v1/chat/completions` with `stream: true` against a local mock upstream that emits 10-byte SSE chunks, so tokens are split across chunk boundaries.",
         "",
-        "| Metric | Direct mock SSE (ms) | Via Sombra proxy (ms) | Added overhead (ms) |",
+        "| Metric | Direct (ms) | Through Sombra (ms) | Added (ms) |",
         "|---|---:|---:|---:|",
-        f"| **TTFT p50** | {ttft['direct_p50_ms']:.3f} | {ttft['proxied_p50_ms']:.3f} | **+{ttft['added_p50_ms']:.3f}** |",
-        f"| **TTFT p95** | {ttft['direct_p95_ms']:.3f} | {ttft['proxied_p95_ms']:.3f} | **+{ttft['added_p95_ms']:.3f}** |",
+        f"| TTFT p50 | {ttft['direct_p50_ms']:.3f} | {ttft['proxied_p50_ms']:.3f} | **+{ttft['added_p50_ms']:.3f}** |",
+        f"| TTFT p95 | {ttft['direct_p95_ms']:.3f} | {ttft['proxied_p95_ms']:.3f} | **+{ttft['added_p95_ms']:.3f}** |",
         "",
-        f"- Split-token streaming re-hydration verified on all `{ttft['runs']}` runs: `{ttft['rehydrated_ok']}`",
+        f"Split tokens re-hydrated correctly in all runs: `{ttft['rehydrated_ok']}`. The mock upstream has no network latency, so this isolates Sombra's own overhead, including redaction of the prompt by the deterministic tiers (no Tier 2 sidecar in this measurement).",
         "",
-        "## Honest Analysis (Including Losses)",
+        "## Caveats",
         "",
-        "- **Ocultar Tier 1 (`ocultar-tier1`, deterministic Go shields only)** has the lowest memory footprint and fastest cold start and latency, with strong structured PII/secret coverage, **but loses on unstructured names, addresses, and obfuscated chat** where neural NER is required.",
-        f"- **Ocultar Tier 2 (`{env['models']['ocultar_tier2']}`) and Ocultar Combined** add neural NER on top of Go shields, **at the cost of Python/PyTorch RSS and CPU inference latency** (note: `openai/privacy-filter` requires `transformers>=5.6`, which conflicts with `gliner==0.2.13`'s `transformers<5` dependency, so this harness uses Ocultar's other built-in Tier 2 schema `piiranha`; override via `BENCH_SLM_MODEL`/`BENCH_SLM_SCHEMA`).",
-        "- **Microsoft Presidio** provides strong English spaCy NER + mature structured recognizers (IBAN, phone, credit card), **but misses developer secrets and several EU national IDs** out of the box without custom recognizers or language packs.",
-        f"- **GLiNER-PII (`{env['models']['gliner']}`)** delivers the highest zero-shot multilingual detection recall across prose, FR/ES text, and secrets, **at the highest CPU memory/latency cost and without any proxy, vault, re-hydration, or audit layer** — directly supporting Ocultar's positioning as the proxy/vault layer around whichever detector fits your corpus.",
+        f"- **Small corpus.** {ds['total_gold_entities']} gold entities in total. Differences of a few points in overall F1 are within noise; per-entity cells marked † are anecdotal.",
+        "- **Synthetic, template-generated text** (`generate_dataset.py`). Real traffic is messier; treat these as relative, not absolute, numbers.",
+        "- **Same-team corpus.** The corpus was written by the Ocultar team. Detection logic was not tuned against it, but an independent corpus would be a stronger test.",
+        "- **CPU only, single machine, sequential requests.** No GPU and no concurrency; latency under load is not measured.",
+        "- **Default configurations.** Presidio runs with default recognizers and English NLP only; adding custom recognizers or language packs would change its EU/FR/ES results.",
         "",
-    ])
+    ]
     return "\n".join(lines)
 
 
@@ -831,6 +892,11 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--worker", choices=["presidio", "gliner"], default=None)
     parser.add_argument("--python-ml", default=sys.executable, help="Python interpreter with ML deps installed")
+    parser.add_argument(
+        "--python-slm",
+        default=os.getenv("BENCH_SLM_PYTHON"),
+        help="Python interpreter for the privacy-filter sidecar (transformers>=5.6); defaults to --python-ml",
+    )
     args = parser.parse_args()
 
     if args.worker == "presidio":
@@ -842,6 +908,8 @@ def main() -> int:
         print("__BENCH_JSON__" + json.dumps(res))
         return 0
 
+    python_slm = args.python_slm or args.python_ml
+
     # Ensure dataset exists
     subprocess.run([sys.executable, str(BENCH_DIR / "generate_dataset.py")], check=True)
     dataset = [json.loads(line) for line in DATASET_PATH.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -850,7 +918,7 @@ def main() -> int:
     tmp_dir = Path(tempfile.mkdtemp(prefix="ocultar-bench-"))
     try:
         refinery_bin = tmp_dir / "ocultar-refinery"
-        print("1/6 Building Ocultar Refinery binary (CGO_ENABLED=1)...")
+        print("1/7 Building Ocultar Refinery binary (CGO_ENABLED=1)...")
         build_env = os.environ.copy()
         build_env["CGO_ENABLED"] = "1"
         subprocess.run(
@@ -862,7 +930,7 @@ def main() -> int:
 
         systems: dict[str, Any] = {}
 
-        print("2/6 Benchmarking ocultar-tier1 (deterministic Go tiers, SLM_ADAPTER=none)...")
+        print("2/7 Benchmarking ocultar-tier1 (deterministic Go tiers, SLM_ADAPTER=none)...")
         systems["ocultar-tier1"] = run_ocultar_refinery_bench(
             dataset=dataset,
             refinery_bin=refinery_bin,
@@ -871,27 +939,39 @@ def main() -> int:
             tmp_dir=tmp_dir,
         )
 
-        print(f"3/6 Benchmarking ocultar-tier2-slm ({PRIVACY_FILTER_MODEL_ID}) and ocultar-combined...")
+        print(f"3/7 Benchmarking ocultar-tier2-slm ({PRIVACY_FILTER_MODEL_ID}) and ocultar-combined...")
         slm_res, combined_res = run_slm_and_combined_bench(
             dataset=dataset,
             refinery_bin=refinery_bin,
-            py_bin=args.python_ml,
+            py_bin=python_slm,
             tmp_dir=tmp_dir,
         )
         systems["ocultar-tier2-slm"] = slm_res
         systems["ocultar-combined"] = combined_res
 
-        print("4/6 Benchmarking presidio-default in isolated process...")
+        print(f"4/7 Benchmarking ocultar-gliner (Go tiers + {GLINER_MODEL_ID} as the Tier 2 sidecar)...")
+        _, gliner_combined = run_slm_and_combined_bench(
+            dataset=dataset,
+            refinery_bin=refinery_bin,
+            py_bin=args.python_ml,
+            tmp_dir=tmp_dir,
+            script="serve_gliner.py",
+            model_id=GLINER_MODEL_ID,
+            extra_env={"GLINER_MODEL_ID": GLINER_MODEL_ID, "GLINER_LABELS": ",".join(GLINER_LABELS)},
+        )
+        systems["ocultar-gliner"] = gliner_combined
+
+        print("5/7 Benchmarking presidio-default in isolated process...")
         systems["presidio-default"] = run_isolated_worker(args.python_ml, "presidio")
 
-        print(f"5/6 Benchmarking gliner-pii ({GLINER_MODEL_ID}) in isolated process...")
+        print(f"6/7 Benchmarking gliner-pii ({GLINER_MODEL_ID}) in isolated process...")
         systems["gliner-pii"] = run_isolated_worker(args.python_ml, "gliner")
 
-        print("6/6 Benchmarking apps/sombra streaming added TTFT...")
+        print("7/7 Benchmarking apps/sombra streaming added TTFT...")
         ttft = run_ttft_bench()
 
         report = {
-            "environment": collect_env_info(args.python_ml),
+            "environment": collect_env_info(args.python_ml, python_slm),
             "dataset": {
                 "path": "benchmarks/dataset.jsonl",
                 "total_records": len(dataset),
