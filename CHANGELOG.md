@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **MCP extensions crash on install (0.3.1)**: `ocultar-claude-mcp`, `ocultar-goose-mcp` and `ocultar-mistral-mcp` 0.3.0 declared `mcp>=1.0.0` with no upper bound, so a fresh `pip install` pulled `mcp` 2.x and the servers crashed on startup (`AttributeError: 'Server' object has no attribute 'list_tools'`). 0.3.1 pins `mcp>=1.0.0,<2.0.0`.
+- **MCP README quickstarts**: the Docker command now exports `OCU_AUDITOR_TOKEN` so it can be reused as `OCULTAR_AUDITOR_TOKEN` (previously generated inline and lost, making `reveal_tokens` unusable), and points at the Refinery on port `4141` rather than `docker compose up` (which starts `apps/proxy` on `8081`). Audit-log wording now matches the Refinery's plain-JSON `BasicFileLogger`.
+
 ## [1.16.0] - 2026-11-17
 
 ### Added

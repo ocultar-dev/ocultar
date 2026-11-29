@@ -4,18 +4,22 @@ Zero-egress PII protection for Goose AI workflows.
 Runs entirely in your infrastructure — no data leaves your environment.
 
 ### Prerequisites
-- Ocultar running locally (see Quick Start below)
+- **Ocultar Refinery HTTP server** running locally on port `4141` (see Quick Start below; note that `docker compose up` in the repo root starts `apps/proxy` on port `8081`, not the Refinery on port `4141`)
 - Python 3.10+
 
 ### Quick Start — Docker
 
 ```bash
+export OCU_MASTER_KEY=$(openssl rand -hex 32)
+export OCU_SALT=$(openssl rand -hex 16)
+
 docker run --rm -p 4141:4141 \
-  -e OCU_MASTER_KEY=<64-hex-chars> \
-  -e OCU_SALT=<32-hex-chars> \
-  -e OCU_AUDITOR_TOKEN=<your-secret-token> \
-  ghcr.io/ocultar-dev/ocultar:latest -serve 4141
+  -e OCU_MASTER_KEY -e OCU_SALT \
+  -e SLM_ADAPTER=none \
+  ghcr.io/ocultar-dev/ocultar:latest
 ```
+
+`SLM_ADAPTER=none` runs the deterministic detection tiers only. The Goose extension has no reveal tool, so no auditor token is needed.
 
 ### Installation
 
