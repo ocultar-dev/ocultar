@@ -25,15 +25,24 @@ func tier01Base64Shield(e *Refinery, refined, actor string, preScanMap map[strin
 
 		b64Str := refined[start:end]
 		if decodedBytes, err := decodeBase64(b64Str); err == nil && len(decodedBytes) > 0 {
-			mod, procErr := e.processInterfaceRecursive(string(decodedBytes), actor, preScanMap)
+			decodedStr := string(decodedBytes)
+			mod, procErr := e.processInterfaceRecursive(decodedStr, actor, preScanMap)
 			if procErr == nil {
 				if modStr, ok := mod.(string); ok {
-					out.WriteString(base64.StdEncoding.EncodeToString([]byte(modStr)))
-				} else if modBytes, err := json.Marshal(mod); err == nil {
-					if len(modBytes) >= 2 && modBytes[0] == '"' && modBytes[len(modBytes)-1] == '"' {
-						out.WriteString(base64.StdEncoding.EncodeToString(modBytes[1 : len(modBytes)-1]))
+					if modStr != decodedStr {
+						out.WriteString(base64.StdEncoding.EncodeToString([]byte(modStr)))
 					} else {
-						out.WriteString(base64.StdEncoding.EncodeToString(modBytes))
+						out.WriteString(b64Str)
+					}
+				} else if modBytes, err := json.Marshal(mod); err == nil {
+					if string(modBytes) != decodedStr {
+						if len(modBytes) >= 2 && modBytes[0] == '"' && modBytes[len(modBytes)-1] == '"' {
+							out.WriteString(base64.StdEncoding.EncodeToString(modBytes[1 : len(modBytes)-1]))
+						} else {
+							out.WriteString(base64.StdEncoding.EncodeToString(modBytes))
+						}
+					} else {
+						out.WriteString(b64Str)
 					}
 				} else {
 					out.WriteString(b64Str)

@@ -300,25 +300,33 @@ func (e *Refinery) processInterfaceRecursive(data interface{}, actor string, pre
 	case string:
 		// Attempt Base64 decoding — skip short strings (≤8 chars) which are
 		// almost always false positives (e.g. "No" decodes to "6", "Various" etc.).
+		// Only rewrite/return re-encoded Base64 when the decoded payload actually
+		// changed; otherwise fall through so non-Base64 alphanumeric values
+		// (e.g. IBANs, API keys, order refs) are scanned normally without corruption.
 		if len(val) > 8 {
 			if decodedBytes, err := decodeBase64(val); err == nil && len(decodedBytes) > 0 {
+				decodedStr := string(decodedBytes)
 				// Try to treat decoded Base64 as JSON or string
 				var unmarshaled interface{}
 				if err := json.Unmarshal(decodedBytes, &unmarshaled); err == nil {
+					origCompact, _ := json.Marshal(unmarshaled)
 					mod, err := e.processInterfaceRecursive(unmarshaled, actor, preScanMap)
 					if err != nil {
 						return nil, err
 					}
-					if remarshed, err := json.Marshal(mod); err == nil {
+					if remarshed, err := json.Marshal(mod); err == nil && string(remarshed) != string(origCompact) {
 						return base64.StdEncoding.EncodeToString(remarshed), nil
 					}
+				} else {
+					// Fallback: treat decoded Base64 as pure string
+					refinedStr, err := e.RefineString(decodedStr, actor, preScanMap)
+					if err != nil {
+						return nil, err
+					}
+					if refinedStr != decodedStr {
+						return base64.StdEncoding.EncodeToString([]byte(refinedStr)), nil
+					}
 				}
-				// Fallback: treat decoded Base64 as pure string
-				refinedStr, err := e.RefineString(string(decodedBytes), actor, preScanMap)
-				if err != nil {
-					return nil, err
-				}
-				return base64.StdEncoding.EncodeToString([]byte(refinedStr)), nil
 			}
 		}
 
