@@ -1,0 +1,14 @@
+services:
+  benchmark:
+    build:
+      context: ..
+      dockerfile: benchmarks/Dockerfile
+    volumes:
+      - ..:/workspace
+      - hf-cache:/root/.cache/huggingface
+    environment:
+      - CGO_ENABLED=1
+      - HF_HOME=/root/.cache/huggingface
+
+volumes:
+  hf-cache:

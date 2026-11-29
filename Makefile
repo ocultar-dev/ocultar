@@ -1,4 +1,4 @@
-.PHONY: all build test clean sync-work
+.PHONY: all build test bench clean sync-work
 
 all: sync-work build test
 
@@ -20,6 +20,9 @@ test:
 	CGO_ENABLED=1 go test ./apps/proxy/...
 	CGO_ENABLED=1 go test ./apps/sombra/...
 	CGO_ENABLED=1 go test ./apps/slm-engine/...
+
+bench:
+	bash benchmarks/run.sh
 
 clean:
 	go clean -cache
