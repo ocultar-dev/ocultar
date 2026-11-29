@@ -1,7 +1,7 @@
 {
   "environment": {
-    "timestamp_utc": "2026-11-29T14:09:48.474766+00:00",
-    "commit_sha": "49b7917c1f11f0c92f9b501cb2ea33d04f06abe9",
+    "timestamp_utc": "2026-11-29T14:41:30.268841+00:00",
+    "commit_sha": "f42f17e04d2515a67f4d84d58b641ff14f0c2bfc",
     "branch": "gtm/benchmarks",
     "os": "Linux 7.3.4-300.fc45.x86_64 (x86_64)",
     "cpu": "11th Gen Intel(R) Core(TM) i7-1185G7 @ 3.00GHz",
@@ -16,8 +16,13 @@
       "torch": "2.5.1+cpu",
       "fastapi": "0.115.6"
     },
+    "packages_slm": {
+      "transformers": "5.24.1",
+      "torch": "2.15.0+cpu",
+      "fastapi": "0.165.0"
+    },
     "models": {
-      "ocultar_tier2": "iiiorg/piiranha-v1-detect-personal-information",
+      "ocultar_tier2": "openai/privacy-filter",
       "presidio": "en_core_web_lg",
       "gliner": "urchade/gliner_multi_pii-v1"
     }
@@ -30,35 +35,35 @@
   },
   "systems": {
     "ocultar-tier1": {
-      "cold_start_ms": 164.68,
-      "latency_p50_ms": 7.964,
-      "latency_p95_ms": 14.685,
-      "peak_rss_mb": 63.26,
+      "cold_start_ms": 170.96,
+      "latency_p50_ms": 7.623,
+      "latency_p95_ms": 13.695,
+      "peak_rss_mb": 62.59,
       "metrics": {
         "overall_typed": {
-          "tp": 45,
-          "fp": 23,
-          "fn": 42,
-          "precision": 0.6618,
-          "recall": 0.5172,
-          "f1": 0.5806
+          "tp": 47,
+          "fp": 18,
+          "fn": 40,
+          "precision": 0.7231,
+          "recall": 0.5402,
+          "f1": 0.6184
         },
         "overall_redaction": {
           "tp": 51,
-          "fp": 17,
+          "fp": 14,
           "fn": 36,
-          "precision": 0.75,
+          "precision": 0.7846,
           "recall": 0.5862,
-          "f1": 0.6581
+          "f1": 0.6711
         },
         "per_entity": {
           "ADDRESS": {
-            "tp": 5,
+            "tp": 6,
             "fp": 3,
-            "fn": 2,
-            "precision": 0.625,
-            "recall": 0.7143,
-            "f1": 0.6667
+            "fn": 1,
+            "precision": 0.6667,
+            "recall": 0.8571,
+            "f1": 0.75
           },
           "CREDIT_CARD": {
             "tp": 3,
@@ -67,14 +72,6 @@
             "precision": 1.0,
             "recall": 1.0,
             "f1": 1.0
-          },
-          "DE": {
-            "tp": 0,
-            "fp": 1,
-            "fn": 0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1": 0.0
           },
           "EMAIL": {
             "tp": 8,
@@ -85,40 +82,16 @@
             "f1": 0.64
           },
           "EU_ID": {
-            "tp": 6,
+            "tp": 7,
             "fp": 1,
-            "fn": 5,
-            "precision": 0.8571,
-            "recall": 0.5455,
-            "f1": 0.6667
-          },
-          "FR": {
-            "tp": 0,
-            "fp": 1,
-            "fn": 0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1": 0.0
+            "fn": 4,
+            "precision": 0.875,
+            "recall": 0.6364,
+            "f1": 0.7368
           },
           "FR_POSTAL_CODE": {
             "tp": 0,
-            "fp": 4,
-            "fn": 0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1": 0.0
-          },
-          "HEALTH_ENTITY": {
-            "tp": 0,
-            "fp": 1,
-            "fn": 0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1": 0.0
-          },
-          "HOME": {
-            "tp": 0,
-            "fp": 1,
+            "fp": 3,
             "fn": 0,
             "precision": 0.0,
             "recall": 0.0,
@@ -176,19 +149,19 @@
         "per_category_redaction": {
           "clean_english_prose": {
             "tp": 15,
-            "fp": 5,
+            "fp": 3,
             "fn": 12,
-            "precision": 0.75,
+            "precision": 0.8333,
             "recall": 0.5556,
-            "f1": 0.6383
+            "f1": 0.6667
           },
           "eu_identifiers": {
             "tp": 11,
-            "fp": 1,
+            "fp": 0,
             "fn": 3,
-            "precision": 0.9167,
+            "precision": 1.0,
             "recall": 0.7857,
-            "f1": 0.8462
+            "f1": 0.88
           },
           "fr_es_text": {
             "tp": 14,
@@ -216,80 +189,65 @@
           }
         },
         "negative_docs": 8,
-        "negative_false_positives": 1
+        "negative_false_positives": 0,
+        "unscored_predictions": 3
       }
     },
     "ocultar-tier2-slm": {
-      "model_id": "iiiorg/piiranha-v1-detect-personal-information",
-      "cold_start_ms": 3618.54,
-      "latency_p50_ms": 266.332,
-      "latency_p95_ms": 346.267,
-      "peak_rss_mb": 905.77,
+      "model_id": "openai/privacy-filter",
+      "cold_start_ms": 7538.0,
+      "latency_p50_ms": 175.571,
+      "latency_p95_ms": 253.62,
+      "peak_rss_mb": 3169.59,
       "metrics": {
         "overall_typed": {
-          "tp": 26,
-          "fp": 47,
-          "fn": 61,
-          "precision": 0.3562,
-          "recall": 0.2989,
-          "f1": 0.325
+          "tp": 68,
+          "fp": 93,
+          "fn": 19,
+          "precision": 0.4224,
+          "recall": 0.7816,
+          "f1": 0.5484
         },
         "overall_redaction": {
-          "tp": 37,
-          "fp": 36,
-          "fn": 50,
-          "precision": 0.5068,
-          "recall": 0.4253,
-          "f1": 0.4625
+          "tp": 82,
+          "fp": 79,
+          "fn": 5,
+          "precision": 0.5093,
+          "recall": 0.9425,
+          "f1": 0.6613
         },
         "per_entity": {
           "ADDRESS": {
-            "tp": 3,
-            "fp": 4,
-            "fn": 4,
-            "precision": 0.4286,
-            "recall": 0.4286,
-            "f1": 0.4286
-          },
-          "BUILDINGNUM": {
-            "tp": 0,
-            "fp": 7,
-            "fn": 0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1": 0.0
-          },
-          "CITY": {
-            "tp": 0,
-            "fp": 4,
-            "fn": 0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1": 0.0
-          },
-          "CREDIT_CARD": {
-            "tp": 3,
-            "fp": 3,
-            "fn": 0,
-            "precision": 0.5,
-            "recall": 1.0,
+            "tp": 6,
+            "fp": 5,
+            "fn": 1,
+            "precision": 0.5455,
+            "recall": 0.8571,
             "f1": 0.6667
           },
+          "CREDIT_CARD": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 3,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
           "EMAIL": {
-            "tp": 2,
-            "fp": 1,
-            "fn": 13,
-            "precision": 0.6667,
-            "recall": 0.1333,
-            "f1": 0.2222
+            "tp": 13,
+            "fp": 13,
+            "fn": 2,
+            "precision": 0.5,
+            "recall": 0.8667,
+            "f1": 0.6341
           },
           "EU_ID": {
-            "tp": 2,
-            "fp": 0,
-            "fn": 9,
-            "precision": 1.0,
-            "recall": 0.1818,
-            "f1": 0.3077
+            "tp": 11,
+            "fp": 27,
+            "fn": 0,
+            "precision": 0.2895,
+            "recall": 1.0,
+            "f1": 0.449
           },
           "IBAN": {
             "tp": 0,
@@ -300,36 +258,28 @@
             "f1": 0.0
           },
           "PERSON": {
-            "tp": 6,
-            "fp": 20,
-            "fn": 15,
-            "precision": 0.2308,
-            "recall": 0.2857,
-            "f1": 0.2553
+            "tp": 18,
+            "fp": 30,
+            "fn": 3,
+            "precision": 0.375,
+            "recall": 0.8571,
+            "f1": 0.5217
           },
           "PHONE": {
-            "tp": 10,
-            "fp": 0,
-            "fn": 1,
-            "precision": 1.0,
-            "recall": 0.9091,
-            "f1": 0.9524
+            "tp": 11,
+            "fp": 8,
+            "fn": 0,
+            "precision": 0.5789,
+            "recall": 1.0,
+            "f1": 0.7333
           },
           "SECRET": {
-            "tp": 0,
-            "fp": 0,
-            "fn": 9,
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1": 0.0
-          },
-          "SOCIALNUM": {
-            "tp": 0,
-            "fp": 5,
+            "tp": 9,
+            "fp": 10,
             "fn": 0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1": 0.0
+            "precision": 0.4737,
+            "recall": 1.0,
+            "f1": 0.6429
           },
           "SSN": {
             "tp": 0,
@@ -338,160 +288,113 @@
             "precision": 0.0,
             "recall": 0.0,
             "f1": 0.0
-          },
-          "ZIPCODE": {
-            "tp": 0,
-            "fp": 3,
-            "fn": 0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1": 0.0
           }
         },
         "per_category_redaction": {
           "clean_english_prose": {
-            "tp": 15,
-            "fp": 17,
-            "fn": 12,
-            "precision": 0.4688,
-            "recall": 0.5556,
-            "f1": 0.5085
+            "tp": 25,
+            "fp": 25,
+            "fn": 2,
+            "precision": 0.5,
+            "recall": 0.9259,
+            "f1": 0.6494
           },
           "eu_identifiers": {
-            "tp": 7,
-            "fp": 0,
-            "fn": 7,
-            "precision": 1.0,
-            "recall": 0.5,
-            "f1": 0.6667
+            "tp": 14,
+            "fp": 11,
+            "fn": 0,
+            "precision": 0.56,
+            "recall": 1.0,
+            "f1": 0.7179
           },
           "fr_es_text": {
-            "tp": 6,
-            "fp": 12,
-            "fn": 16,
-            "precision": 0.3333,
-            "recall": 0.2727,
-            "f1": 0.3
+            "tp": 21,
+            "fp": 22,
+            "fn": 1,
+            "precision": 0.4884,
+            "recall": 0.9545,
+            "f1": 0.6462
           },
           "obfuscated_chat": {
-            "tp": 9,
-            "fp": 6,
-            "fn": 6,
-            "precision": 0.6,
-            "recall": 0.6,
-            "f1": 0.6
+            "tp": 13,
+            "fp": 11,
+            "fn": 2,
+            "precision": 0.5417,
+            "recall": 0.8667,
+            "f1": 0.6667
           },
           "secrets_code_env": {
-            "tp": 0,
-            "fp": 1,
-            "fn": 9,
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1": 0.0
+            "tp": 9,
+            "fp": 10,
+            "fn": 0,
+            "precision": 0.4737,
+            "recall": 1.0,
+            "f1": 0.6429
           }
         },
         "negative_docs": 8,
-        "negative_false_positives": 0
+        "negative_false_positives": 0,
+        "unscored_predictions": 0
       }
     },
     "ocultar-combined": {
-      "cold_start_ms": 3618.54,
-      "latency_p50_ms": 155.523,
-      "latency_p95_ms": 309.834,
-      "peak_rss_mb": 971.26,
+      "cold_start_ms": 7538.0,
+      "latency_p50_ms": 163.009,
+      "latency_p95_ms": 283.449,
+      "peak_rss_mb": 3239.91,
       "metrics": {
         "overall_typed": {
-          "tp": 52,
-          "fp": 34,
-          "fn": 35,
-          "precision": 0.6047,
-          "recall": 0.5977,
-          "f1": 0.6012
+          "tp": 68,
+          "fp": 45,
+          "fn": 19,
+          "precision": 0.6018,
+          "recall": 0.7816,
+          "f1": 0.68
         },
         "overall_redaction": {
-          "tp": 60,
-          "fp": 26,
-          "fn": 27,
-          "precision": 0.6977,
-          "recall": 0.6897,
-          "f1": 0.6936
+          "tp": 74,
+          "fp": 39,
+          "fn": 13,
+          "precision": 0.6549,
+          "recall": 0.8506,
+          "f1": 0.74
         },
         "per_entity": {
           "ADDRESS": {
             "tp": 6,
-            "fp": 3,
+            "fp": 5,
             "fn": 1,
-            "precision": 0.6667,
+            "precision": 0.5455,
             "recall": 0.8571,
-            "f1": 0.75
-          },
-          "BUILDINGNUM": {
-            "tp": 0,
-            "fp": 1,
-            "fn": 0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1": 0.0
+            "f1": 0.6667
           },
           "CREDIT_CARD": {
             "tp": 3,
-            "fp": 1,
+            "fp": 0,
             "fn": 0,
-            "precision": 0.75,
+            "precision": 1.0,
             "recall": 1.0,
-            "f1": 0.8571
-          },
-          "DE": {
-            "tp": 0,
-            "fp": 1,
-            "fn": 0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1": 0.0
+            "f1": 1.0
           },
           "EMAIL": {
-            "tp": 10,
-            "fp": 2,
-            "fn": 5,
-            "precision": 0.8333,
-            "recall": 0.6667,
-            "f1": 0.7407
+            "tp": 11,
+            "fp": 5,
+            "fn": 4,
+            "precision": 0.6875,
+            "recall": 0.7333,
+            "f1": 0.7097
           },
           "EU_ID": {
-            "tp": 6,
-            "fp": 1,
-            "fn": 5,
-            "precision": 0.8571,
-            "recall": 0.5455,
-            "f1": 0.6667
-          },
-          "FR": {
-            "tp": 0,
-            "fp": 1,
-            "fn": 0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1": 0.0
+            "tp": 10,
+            "fp": 4,
+            "fn": 1,
+            "precision": 0.7143,
+            "recall": 0.9091,
+            "f1": 0.8
           },
           "FR_POSTAL_CODE": {
             "tp": 0,
-            "fp": 4,
-            "fn": 0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1": 0.0
-          },
-          "HEALTH_ENTITY": {
-            "tp": 0,
-            "fp": 1,
-            "fn": 0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1": 0.0
-          },
-          "HOME": {
-            "tp": 0,
-            "fp": 1,
+            "fp": 3,
             "fn": 0,
             "precision": 0.0,
             "recall": 0.0,
@@ -506,12 +409,12 @@
             "f1": 0.9231
           },
           "PERSON": {
-            "tp": 7,
-            "fp": 9,
-            "fn": 14,
-            "precision": 0.4375,
-            "recall": 0.3333,
-            "f1": 0.3784
+            "tp": 15,
+            "fp": 18,
+            "fn": 6,
+            "precision": 0.4545,
+            "recall": 0.7143,
+            "f1": 0.5556
           },
           "PHONE": {
             "tp": 9,
@@ -522,12 +425,12 @@
             "f1": 0.6429
           },
           "SECRET": {
-            "tp": 3,
-            "fp": 0,
-            "fn": 6,
-            "precision": 1.0,
-            "recall": 0.3333,
-            "f1": 0.5
+            "tp": 6,
+            "fp": 1,
+            "fn": 3,
+            "precision": 0.8571,
+            "recall": 0.6667,
+            "f1": 0.75
           },
           "SSN": {
             "tp": 2,
@@ -548,75 +451,238 @@
         },
         "per_category_redaction": {
           "clean_english_prose": {
-            "tp": 19,
-            "fp": 10,
-            "fn": 8,
-            "precision": 0.6552,
-            "recall": 0.7037,
-            "f1": 0.6786
+            "tp": 22,
+            "fp": 12,
+            "fn": 5,
+            "precision": 0.6471,
+            "recall": 0.8148,
+            "f1": 0.7213
           },
           "eu_identifiers": {
-            "tp": 12,
+            "tp": 14,
             "fp": 1,
-            "fn": 2,
-            "precision": 0.9231,
-            "recall": 0.8571,
-            "f1": 0.8889
+            "fn": 0,
+            "precision": 0.9333,
+            "recall": 1.0,
+            "f1": 0.9655
           },
           "fr_es_text": {
-            "tp": 14,
-            "fp": 5,
-            "fn": 8,
-            "precision": 0.7368,
-            "recall": 0.6364,
-            "f1": 0.6829
+            "tp": 20,
+            "fp": 9,
+            "fn": 2,
+            "precision": 0.6897,
+            "recall": 0.9091,
+            "f1": 0.7843
           },
           "obfuscated_chat": {
             "tp": 12,
-            "fp": 4,
+            "fp": 10,
             "fn": 3,
-            "precision": 0.75,
+            "precision": 0.5455,
             "recall": 0.8,
-            "f1": 0.7742
+            "f1": 0.6486
           },
           "secrets_code_env": {
-            "tp": 3,
-            "fp": 6,
-            "fn": 6,
-            "precision": 0.3333,
-            "recall": 0.3333,
-            "f1": 0.3333
+            "tp": 6,
+            "fp": 7,
+            "fn": 3,
+            "precision": 0.4615,
+            "recall": 0.6667,
+            "f1": 0.5455
           }
         },
         "negative_docs": 8,
-        "negative_false_positives": 1
+        "negative_false_positives": 0,
+        "unscored_predictions": 4
       },
-      "model_id": "iiiorg/piiranha-v1-detect-personal-information",
-      "refinery_peak_rss_mb": 64.4,
-      "slm_peak_rss_mb": 906.86
+      "model_id": "openai/privacy-filter",
+      "refinery_peak_rss_mb": 64.45,
+      "slm_peak_rss_mb": 3175.46
+    },
+    "ocultar-gliner": {
+      "cold_start_ms": 10844.64,
+      "latency_p50_ms": 193.248,
+      "latency_p95_ms": 376.228,
+      "peak_rss_mb": 2763.83,
+      "metrics": {
+        "overall_typed": {
+          "tp": 68,
+          "fp": 57,
+          "fn": 19,
+          "precision": 0.544,
+          "recall": 0.7816,
+          "f1": 0.6415
+        },
+        "overall_redaction": {
+          "tp": 73,
+          "fp": 52,
+          "fn": 14,
+          "precision": 0.584,
+          "recall": 0.8391,
+          "f1": 0.6887
+        },
+        "per_entity": {
+          "ADDRESS": {
+            "tp": 7,
+            "fp": 4,
+            "fn": 0,
+            "precision": 0.6364,
+            "recall": 1.0,
+            "f1": 0.7778
+          },
+          "CREDIT_CARD": {
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "EMAIL": {
+            "tp": 10,
+            "fp": 3,
+            "fn": 5,
+            "precision": 0.7692,
+            "recall": 0.6667,
+            "f1": 0.7143
+          },
+          "EU_ID": {
+            "tp": 10,
+            "fp": 4,
+            "fn": 1,
+            "precision": 0.7143,
+            "recall": 0.9091,
+            "f1": 0.8
+          },
+          "FR_POSTAL_CODE": {
+            "tp": 0,
+            "fp": 3,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "IBAN": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.8571,
+            "f1": 0.9231
+          },
+          "PERSON": {
+            "tp": 17,
+            "fp": 23,
+            "fn": 4,
+            "precision": 0.425,
+            "recall": 0.8095,
+            "f1": 0.5574
+          },
+          "PHONE": {
+            "tp": 9,
+            "fp": 11,
+            "fn": 2,
+            "precision": 0.45,
+            "recall": 0.8182,
+            "f1": 0.5806
+          },
+          "SECRET": {
+            "tp": 4,
+            "fp": 3,
+            "fn": 5,
+            "precision": 0.5714,
+            "recall": 0.4444,
+            "f1": 0.5
+          },
+          "SSN": {
+            "tp": 2,
+            "fp": 5,
+            "fn": 1,
+            "precision": 0.2857,
+            "recall": 0.6667,
+            "f1": 0.4
+          },
+          "UK_NHS": {
+            "tp": 0,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        },
+        "per_category_redaction": {
+          "clean_english_prose": {
+            "tp": 24,
+            "fp": 7,
+            "fn": 3,
+            "precision": 0.7742,
+            "recall": 0.8889,
+            "f1": 0.8276
+          },
+          "eu_identifiers": {
+            "tp": 14,
+            "fp": 8,
+            "fn": 0,
+            "precision": 0.6364,
+            "recall": 1.0,
+            "f1": 0.7778
+          },
+          "fr_es_text": {
+            "tp": 18,
+            "fp": 8,
+            "fn": 4,
+            "precision": 0.6923,
+            "recall": 0.8182,
+            "f1": 0.75
+          },
+          "obfuscated_chat": {
+            "tp": 12,
+            "fp": 20,
+            "fn": 3,
+            "precision": 0.375,
+            "recall": 0.8,
+            "f1": 0.5106
+          },
+          "secrets_code_env": {
+            "tp": 5,
+            "fp": 9,
+            "fn": 4,
+            "precision": 0.3571,
+            "recall": 0.5556,
+            "f1": 0.4348
+          }
+        },
+        "negative_docs": 8,
+        "negative_false_positives": 2,
+        "unscored_predictions": 3
+      },
+      "model_id": "urchade/gliner_multi_pii-v1",
+      "refinery_peak_rss_mb": 64.84,
+      "slm_peak_rss_mb": 2698.99
     },
     "presidio-default": {
       "model_id": "presidio-analyzer (spacy en_core_web_lg)",
-      "cold_start_ms": 4231.61,
-      "latency_p50_ms": 8.505,
-      "latency_p95_ms": 13.088,
-      "peak_rss_mb": 1151.43,
+      "cold_start_ms": 4160.08,
+      "latency_p50_ms": 8.562,
+      "latency_p95_ms": 13.001,
+      "peak_rss_mb": 1144.02,
       "metrics": {
         "overall_typed": {
           "tp": 54,
-          "fp": 75,
+          "fp": 65,
           "fn": 33,
-          "precision": 0.4186,
+          "precision": 0.4538,
           "recall": 0.6207,
-          "f1": 0.5
+          "f1": 0.5243
         },
         "overall_redaction": {
           "tp": 64,
-          "fp": 65,
+          "fp": 55,
           "fn": 23,
-          "precision": 0.4961,
+          "precision": 0.5378,
           "recall": 0.7356,
-          "f1": 0.5926
+          "f1": 0.6214
         },
         "per_entity": {
           "ADDRESS": {
@@ -645,7 +711,7 @@
           },
           "DATE_TIME": {
             "tp": 0,
-            "fp": 8,
+            "fp": 3,
             "fn": 0,
             "precision": 0.0,
             "recall": 0.0,
@@ -674,14 +740,6 @@
             "precision": 1.0,
             "recall": 1.0,
             "f1": 1.0
-          },
-          "IN_PAN": {
-            "tp": 0,
-            "fp": 3,
-            "fn": 0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1": 0.0
           },
           "PERSON": {
             "tp": 20,
@@ -725,7 +783,7 @@
           },
           "URL": {
             "tp": 0,
-            "fp": 18,
+            "fp": 17,
             "fn": 0,
             "precision": 0.0,
             "recall": 0.0,
@@ -741,7 +799,7 @@
           },
           "US_DRIVER_LICENSE": {
             "tp": 0,
-            "fp": 10,
+            "fp": 9,
             "fn": 0,
             "precision": 0.0,
             "recall": 0.0,
@@ -759,19 +817,19 @@
         "per_category_redaction": {
           "clean_english_prose": {
             "tp": 26,
-            "fp": 19,
+            "fp": 16,
             "fn": 1,
-            "precision": 0.5778,
+            "precision": 0.619,
             "recall": 0.963,
-            "f1": 0.7222
+            "f1": 0.7536
           },
           "eu_identifiers": {
             "tp": 11,
-            "fp": 12,
+            "fp": 10,
             "fn": 3,
-            "precision": 0.4783,
+            "precision": 0.5238,
             "recall": 0.7857,
-            "f1": 0.5946
+            "f1": 0.6286
           },
           "fr_es_text": {
             "tp": 18,
@@ -783,15 +841,15 @@
           },
           "obfuscated_chat": {
             "tp": 9,
-            "fp": 5,
+            "fp": 3,
             "fn": 6,
-            "precision": 0.6429,
+            "precision": 0.75,
             "recall": 0.6,
-            "f1": 0.6207
+            "f1": 0.6667
           },
           "secrets_code_env": {
             "tp": 0,
-            "fp": 11,
+            "fp": 8,
             "fn": 9,
             "precision": 0.0,
             "recall": 0.0,
@@ -799,15 +857,16 @@
           }
         },
         "negative_docs": 8,
-        "negative_false_positives": 6
+        "negative_false_positives": 3,
+        "unscored_predictions": 10
       }
     },
     "gliner-pii": {
       "model_id": "urchade/gliner_multi_pii-v1",
-      "cold_start_ms": 9963.47,
-      "latency_p50_ms": 197.996,
-      "latency_p95_ms": 393.335,
-      "peak_rss_mb": 2689.04,
+      "cold_start_ms": 9392.23,
+      "latency_p50_ms": 184.554,
+      "latency_p95_ms": 203.115,
+      "peak_rss_mb": 2687.07,
       "metrics": {
         "overall_typed": {
           "tp": 73,
@@ -942,18 +1001,19 @@
           }
         },
         "negative_docs": 8,
-        "negative_false_positives": 2
+        "negative_false_positives": 2,
+        "unscored_predictions": 0
       }
     }
   },
   "streaming_ttft": {
     "runs": 30,
-    "direct_p50_ms": 0.226,
-    "direct_p95_ms": 0.311,
-    "proxied_p50_ms": 5.136,
-    "proxied_p95_ms": 6.081,
-    "added_p50_ms": 4.91,
-    "added_p95_ms": 5.7700000000000005,
+    "direct_p50_ms": 0.236,
+    "direct_p95_ms": 0.342,
+    "proxied_p50_ms": 4.976,
+    "proxied_p95_ms": 7.081,
+    "added_p50_ms": 4.74,
+    "added_p95_ms": 6.739000000000001,
     "rehydrated_ok": true
   }
 }
