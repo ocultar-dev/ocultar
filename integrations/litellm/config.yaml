@@ -1,0 +1,29 @@
+# Example LiteLLM Proxy configuration using Ocultar as a custom PII guardrail.
+#
+# Prerequisites:
+#   1. Run Ocultar Refinery locally on port 4141:
+#        export OCU_MASTER_KEY=$(openssl rand -hex 32)
+#        export OCU_SALT=$(openssl rand -hex 16)
+#        export OCU_AUDITOR_TOKEN=$(openssl rand -hex 24)
+#        docker run --rm -p 4141:4141 \
+#          -e OCU_MASTER_KEY -e OCU_SALT -e OCU_AUDITOR_TOKEN -e SLM_ADAPTER=none \
+#          ghcr.io/ocultar-dev/ocultar:latest
+#   2. Start LiteLLM Proxy from this directory (or put ocultar_guardrail.py on PYTHONPATH):
+#        litellm --config integrations/litellm/config.yaml
+
+model_list:
+  - model_name: gpt-4o
+    litellm_params:
+      model: openai/gpt-4o
+      api_key: os.environ/OPENAI_API_KEY
+
+guardrails:
+  - guardrail_name: "ocultar-pii"
+    litellm_params:
+      guardrail: ocultar_guardrail.OcultarGuardrail
+      mode: ["pre_call", "post_call"]
+      default_on: true
+      ocultar_url: "http://127.0.0.1:4141"
+      auditor_token: os.environ/OCU_AUDITOR_TOKEN
+      rehydrate_output: true
+      timeout: 15.0
