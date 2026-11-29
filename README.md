@@ -66,7 +66,7 @@ curl -s -X POST http://localhost:4141/api/reveal \
 **3. Transparent proxy or OpenAI-compatible streaming gateway:**
 
 - **Buffered HTTP reverse proxy (`apps/proxy`, port `8081`):** redacts every outbound request body and re-hydrates the full buffered response automatically (`go run ./apps/proxy` or `docker compose up`). Supports Ed25519 + SHA-256 hash-chained audit logs when `OCU_AUDIT_PRIVATE_KEY` is set.
-- **OpenAI-compatible streaming gateway (`apps/sombra`, port `8086`):** drop-in `POST /v1/chat/completions` with real SSE streaming and split-token re-hydration (`OpenAI` and `Claude` adapters; `Gemini` and `Local` adapters fall back to buffered delivery), JWT Bearer auth, and Ed25519 + SHA-256 hash-chained audit logs (`go run ./apps/sombra`).
+- **OpenAI-compatible streaming gateway (`apps/sombra`, port `8086`):** drop-in `POST /v1/chat/completions` with real SSE streaming and split-token re-hydration (`OpenAI`, `Claude`, `Gemini` and `Local` adapters; streamed `tool_calls` are not forwarded yet), JWT Bearer auth, and Ed25519 + SHA-256 hash-chained audit logs (`go run ./apps/sombra`).
 
 ---
 
@@ -77,16 +77,16 @@ PII detection and LLM privacy infrastructure are two different jobs:
 - **Detectors** (Microsoft Presidio, GLiNER-PII, OpenAI Privacy Filter, custom spaCy/regex models) inspect text and return entity spans.
 - **Ocultar** wraps detection in a **fail-closed proxy/gateway**, **deterministic HMAC-SHA256 tokenization** (`[EMAIL_9c8f7a1b2d3e4f50]`), an **AES-256-GCM local vault** (DuckDB or PostgreSQL HA), **cross-session Entity Registry** (`[PERSON_1]`), **SSE split-token re-hydration** (`apps/sombra`), and **cryptographic audit logs** (`apps/proxy` and `apps/sombra`).
 
-Ocultar ships with built-in deterministic Go shields (Base64 evasion decoding, protected dictionaries, entity registry pre-pass, regex + checksum validators, `libphonenumber`, address/greeting heuristics) and plugs into **any local HTTP detector** as Tier 2 via `SLM_SIDECAR_URL`. Any service exposing `POST /scan` (`{"text": "..."}` → `{"PERSON": ["..."]}`) and `GET /health` (`200 OK`) — including `openai/privacy-filter`, Presidio, GLiNER-PII, or a local `llama.cpp` server (`SLM_ADAPTER=openai-chat` in the Refinery CLI) — works as Tier 2. In Go, custom detectors implement the `refinery.AIScanner` interface.
+Ocultar ships with built-in deterministic Go shields (Base64 evasion decoding, protected dictionaries, entity registry pre-pass, regex + checksum validators, `libphonenumber`, address/greeting heuristics) and plugs into **any local HTTP detector** as Tier 2 via `SLM_SIDECAR_URL`. Any service exposing `POST /scan` (`{"text": "..."}` → `{"PERSON": ["..."]}`) and `GET /health` (`200 OK`) works as Tier 2. The repo ships a sidecar for `openai/privacy-filter` (`apps/slm-engine/python/serve_privacy_filter.py`); other detectors such as Presidio or GLiNER need a small wrapper that speaks the same contract. A local `llama.cpp` server also works (`SLM_ADAPTER=openai-chat` in the Refinery CLI). In Go, custom detectors implement the `refinery.AIScanner` interface.
 
 ### Honest comparison
 
 | System | Detection | Reversible masking | Streaming re-hydration | Audit trail | Deployment | License |
 |---|---|---|---|---|---|---|
-| **Microsoft Presidio** | Built-in (regex, checksums, spaCy / Transformers NER) | No built-in vault (one-way operators; external state needed for cross-call restore) | No | No built-in cryptographic audit log | Python library or 2 Flask containers (`analyzer` + `anonymizer`) | MIT |
+| **Microsoft Presidio** | Built-in (regex, checksums, spaCy / Transformers NER) | Partial: the `encrypt` operator plus `DeanonymizeEngine` restores values if you keep the key and each call's results. No shared token vault or deterministic cross-call tokens | No | No built-in cryptographic audit log | Python library or 2 Flask containers (`analyzer` + `anonymizer`) | MIT |
 | **GLiNER-PII** | Zero-shot neural NER model (HuggingFace / ONNX) | No (detection only) | No | No | Python library / self-hosted inference server | Apache-2.0 |
 | **OpenAI Privacy Filter** | Local token-classification SLM (`openai/privacy-filter`) | No (detection only; default Tier 2 sidecar in Ocultar) | No | No | HuggingFace Transformers model | Apache-2.0 |
-| **Ocultar** | Built-in deterministic Go tiers + pluggable Tier 2 HTTP/SLM sidecar (`POST /scan`) | Yes — deterministic HMAC-SHA256 tokens + AES-256-GCM vault (DuckDB / PostgreSQL) + Entity Registry | **By binary:** `apps/sombra` streams SSE with split-token buffering (`OpenAI`/`Claude` adapters; `tool_calls` not yet supported); `apps/proxy` buffers full responses | **By binary (open source):** Ed25519 + SHA-256 hash-chained log in `apps/proxy` and `apps/sombra`; plain-JSON `BasicFileLogger` in Refinery CLI server (`-serve 4141`) | Compiled Go binary / Docker sidecar (+ optional Python or `llama.cpp` Tier 2 sidecar) | AGPLv3 (commercial license available) |
+| **Ocultar** | Built-in deterministic Go tiers + pluggable Tier 2 HTTP/SLM sidecar (`POST /scan`) | Yes — deterministic HMAC-SHA256 tokens + AES-256-GCM vault (DuckDB / PostgreSQL) + Entity Registry | **By binary:** `apps/sombra` streams SSE with split-token buffering (`OpenAI`, `Claude`, `Gemini`, `Local` adapters; streamed `tool_calls` not yet forwarded); `apps/proxy` buffers full responses | **By binary (open source):** Ed25519 + SHA-256 hash-chained log in `apps/proxy` and `apps/sombra`; plain-JSON `BasicFileLogger` in Refinery CLI server (`-serve 4141`) | Compiled Go binary / Docker sidecar (+ optional Python or `llama.cpp` Tier 2 sidecar) | AGPLv3 (commercial license available) |
 
 ### Benchmarks
 

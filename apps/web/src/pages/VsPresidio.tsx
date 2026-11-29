@@ -10,7 +10,7 @@ const COMPARISON_ROWS = [
     ocultar:
       "PII proxy, encrypted vault, deterministic tokenization, re-hydration, and audit layer around your detector",
     presidio:
-      "PII detection and one-way anonymization framework (Python library + Flask microservices)",
+      "PII detection and anonymization framework (Python library + Flask microservices)",
   },
   {
     dimension: "Detection",
@@ -24,12 +24,12 @@ const COMPARISON_ROWS = [
     ocultar:
       "Built-in deterministic HMAC-SHA256 tokens ([EMAIL_9c8f7a1b2d3e4f50]) and Entity Registry ([PERSON_1]) backed by AES-256-GCM vault (DuckDB or PostgreSQL) + auditor-gated /api/reveal",
     presidio:
-      "One-way anonymization by default (replace, mask, redact, hash, encrypt operators); cross-session reversible vault must be built externally",
+      "Operators replace, mask, redact, hash or encrypt. The encrypt operator is reversible with DeanonymizeEngine if you keep the key and each call's results; there is no shared token vault or deterministic cross-call token",
   },
   {
     dimension: "Streaming re-hydration",
     ocultar:
-      "By binary: apps/sombra streams OpenAI-compatible SSE with split-token buffering (OpenAI & Claude adapters; tool_calls not yet supported); apps/proxy buffers full responses",
+      "By binary: apps/sombra streams OpenAI-compatible SSE with split-token buffering (OpenAI, Claude, Gemini & Local adapters; streamed tool_calls not yet forwarded); apps/proxy buffers full responses",
     presidio: "Not built in (request/response batch API)",
   },
   {
@@ -97,7 +97,7 @@ SLM_SIDECAR_URL=http://127.0.0.1:8085 ./ocultar -serve 4141`;
 const FAQS = [
   {
     q: "Should I replace Presidio with Ocultar, or use them together?",
-    a: "They solve adjacent layers. Presidio detects and one-way anonymizes PII; Ocultar is the zero-egress proxy, encrypted vault, reversible re-hydration layer, and cryptographic audit log around whichever detector you prefer. You can run Ocultar's built-in Go tiers + Privacy Filter, or plug Presidio into Ocultar's Tier 2 HTTP /scan sidecar contract.",
+    a: "They solve adjacent layers. Presidio detects and anonymizes PII; Ocultar is the zero-egress proxy, encrypted vault, reversible re-hydration layer, and cryptographic audit log around whichever detector you prefer. You can run Ocultar's built-in Go tiers + Privacy Filter, or wrap Presidio in a small service that speaks Ocultar's Tier 2 HTTP /scan sidecar contract.",
   },
   {
     q: "Where does Microsoft Presidio clearly beat Ocultar?",
