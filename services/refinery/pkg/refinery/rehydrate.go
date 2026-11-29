@@ -1,6 +1,8 @@
 package refinery
 
 import (
+	"bytes"
+	"encoding/json"
 	"regexp"
 	"strings"
 
@@ -33,6 +35,37 @@ func RehydrateString(v vault.Provider, masterKey []byte, s string) (string, erro
 		return plain
 	})
 	return out, firstErr
+}
+
+// RehydrateStringJSONEscaped is RehydrateString for text that is the *inside* of
+// a JSON string literal, such as a streamed tool-call `function.arguments`
+// fragment. Each decrypted value is JSON-escaped (quotes, backslashes, control
+// characters) before substitution, so `{"org":"[ORG_x]"}` stays valid JSON
+// when the original value is `Acme "North" \ Labs`.
+func RehydrateStringJSONEscaped(v vault.Provider, masterKey []byte, s string) (string, error) {
+	var firstErr error
+	out := tokenRe.ReplaceAllStringFunc(s, func(tok string) string {
+		plain, err := DecryptToken(v, masterKey, tok)
+		if err != nil {
+			if firstErr == nil {
+				firstErr = err
+			}
+			return tok
+		}
+		return jsonEscapeString(plain)
+	})
+	return out, firstErr
+}
+
+// jsonEscapeString returns s encoded as JSON string contents, without the
+// surrounding quotes. HTML characters are left as-is (no \u003c noise).
+func jsonEscapeString(s string) string {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	_ = enc.Encode(s) // encoding a string cannot fail
+	b := bytes.TrimSuffix(buf.Bytes(), []byte("\n"))
+	return string(b[1 : len(b)-1])
 }
 
 // RehydrateInterface recursively walks a decoded JSON structure (as returned
