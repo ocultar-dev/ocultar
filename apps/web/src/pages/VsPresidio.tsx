@@ -6,39 +6,44 @@ import { useSeo } from "@/hooks/useSeo";
 
 const COMPARISON_ROWS = [
   {
-    dimension: "Core runtime",
-    ocultar: "Compiled Go 1.26+ binary (Python 3.10+ only for optional MCP stdio shims)",
-    presidio: "Python 3.11–3.14 + Flask + NLP engine (spaCy, Transformers, or Stanza)",
+    dimension: "Primary role",
+    ocultar:
+      "PII proxy, encrypted vault, deterministic tokenization, re-hydration, and audit layer around your detector",
+    presidio:
+      "PII detection and anonymization framework (Python library + Flask microservices)",
   },
   {
-    dimension: "Deployment footprint",
-    ocultar: "Single ~155 MB container for core Refinery/Proxy (Tiers 0.1–1.5 & 3); optional local SLM sidecar for Tier 2 NER",
-    presidio: "Two containers (presidio-analyzer + presidio-anonymizer) plus downloaded spaCy model (en_core_web_lg) or Transformer weights",
+    dimension: "Detection",
+    ocultar:
+      "Built-in deterministic Go shields (Base64, dictionary, entity registry, regex/checksums, libphonenumber, address/greeting heuristics) + pluggable Tier 2 HTTP/SLM sidecar (POST /scan)",
+    presidio:
+      "Mature Python recognizer registry: regex + checksums + spaCy / Transformers / Stanza NER, extensively battle-tested across languages",
   },
   {
-    dimension: "Network egress & failure mode",
-    ocultar: "Zero-egress by default; fail-closed (HTTP 500/429 on error, never forwards raw text); SSRF blocklist + loopback-only SLM guard",
-    presidio: "Library / REST microservices; zero-egress and fail-closed enforcement must be implemented in the caller or gateway",
+    dimension: "Reversible masking",
+    ocultar:
+      "Built-in deterministic HMAC-SHA256 tokens ([EMAIL_9c8f7a1b2d3e4f50]) and Entity Registry ([PERSON_1]) backed by AES-256-GCM vault (DuckDB or PostgreSQL) + auditor-gated /api/reveal",
+    presidio:
+      "Operators replace, mask, redact, hash or encrypt. The encrypt operator is reversible with DeanonymizeEngine if you keep the key and each call's results; there is no shared token vault or deterministic cross-call token",
   },
   {
-    dimension: "Speed & latency profile",
-    ocultar: "Compiled Go regex, checksum, libphonenumber, and heuristic pipeline with no Python GIL or model cold start; optional Tier 2 SLM (~200 ms avg)",
-    presidio: "Python runtime + spaCy/Transformer NER inference on every request; optional CUDA/MPS acceleration for heavy models",
-  },
-  {
-    dimension: "Reversible tokenization",
-    ocultar: "Built-in deterministic HMAC-SHA256 tokens ([EMAIL_bbbec93e]) backed by AES-256-GCM / HKDF-SHA256 local vault (DuckDB or PostgreSQL HA) and auditor-gated /api/reveal",
-    presidio: "One-way anonymization by default (replace, mask, redact, hash, encrypt operators); cross-session reversible vault must be built externally",
-  },
-  {
-    dimension: "MCP integration",
-    ocultar: "First-party PyPI servers: ocultar-claude-mcp, ocultar-mistral-mcp, ocultar-goose-mcp",
-    presidio: "No official first-party MCP server; community-maintained wrappers only",
+    dimension: "Streaming re-hydration",
+    ocultar:
+      "By binary: apps/sombra streams OpenAI-compatible SSE with split-token buffering (OpenAI, Claude, Gemini & Local adapters; streamed tool_calls not yet forwarded); apps/proxy buffers full responses",
+    presidio: "Not built in (request/response batch API)",
   },
   {
     dimension: "Audit trail",
-    ocultar: "Built-in SHA-256 hash-chained, Ed25519-signed append-only audit log (metadata only, zero plaintext PII)",
+    ocultar:
+      "Open source, by binary: Ed25519 + SHA-256 hash-chained append-only audit log (ImmutableLogger) in apps/proxy and apps/sombra; plain-JSON BasicFileLogger in Refinery CLI server (-serve 4141)",
     presidio: "No built-in cryptographic audit log; bring your own logging pipeline",
+  },
+  {
+    dimension: "Network egress & failure mode",
+    ocultar:
+      "Zero-egress by default; fail-closed in apps/proxy and apps/sombra (5xx/429 on error); SSRF blocklist + loopback-only Tier 2 guard",
+    presidio:
+      "Library / REST microservices; zero-egress and fail-closed enforcement live in your caller or API gateway",
   },
   {
     dimension: "Image / OCR redaction",
@@ -46,8 +51,21 @@ const COMPARISON_ROWS = [
     presidio: "Dedicated presidio-image-redactor package/container with Tesseract OCR",
   },
   {
+    dimension: "MCP integration",
+    ocultar:
+      "First-party PyPI stdio servers: ocultar-claude-mcp, ocultar-mistral-mcp, ocultar-goose-mcp",
+    presidio: "No official first-party MCP server; community wrappers only",
+  },
+  {
+    dimension: "Deployment & runtime",
+    ocultar:
+      "Compiled Go 1.26+ binaries / Docker sidecar (CGO for DuckDB & libphonenumber); optional Python or llama.cpp Tier 2 sidecar",
+    presidio:
+      "Python 3.11+ + Flask + NLP engine (spaCy en_core_web_lg or Transformer weights), two containers (analyzer + anonymizer)",
+  },
+  {
     dimension: "License",
-    ocultar: "AGPLv3 (commercial license available)",
+    ocultar: "AGPLv3 (commercial license available; unmodified sidecar use does not make your app AGPL)",
     presidio: "MIT",
   },
 ];
@@ -57,10 +75,10 @@ export OCU_SALT=$(openssl rand -hex 16)
 export OCU_AUDITOR_TOKEN=$(openssl rand -hex 24)
 
 docker run --rm -p 4141:4141 \\
-  -e OCU_MASTER_KEY -e OCU_SALT -e OCU_AUDITOR_TOKEN \\
-  ghcr.io/ocultar-dev/ocultar:latest -serve 4141`;
+  -e OCU_MASTER_KEY -e OCU_SALT -e OCU_AUDITOR_TOKEN -e SLM_ADAPTER=none \\
+  ghcr.io/ocultar-dev/ocultar:latest`;
 
-const PRESIDIO_START = `# Presidio container images moved from mcr.microsoft.com to Data Privacy Stack GHCR
+const PRESIDIO_START = `# Presidio container images (Data Privacy Stack GHCR)
 docker run -d -p 5002:3000 ghcr.io/data-privacy-stack/presidio-analyzer:latest
 docker run -d -p 5001:3000 ghcr.io/data-privacy-stack/presidio-anonymizer:latest
 
@@ -68,28 +86,30 @@ docker run -d -p 5001:3000 ghcr.io/data-privacy-stack/presidio-anonymizer:latest
 pip install presidio_analyzer presidio_anonymizer
 python -m spacy download en_core_web_lg`;
 
-const BENCHMARK_SNIPPET = `# Measure local OCULTAR p50/p99 on your own payload with hyperfine or curl
-PAYLOAD='Call Jean Dupont at jean.dupont@banque.fr, IBAN FR76 3000 6000 0112 3456 7890 189.'
-
-hyperfine --warmup 10 --runs 200 \\
-  "curl -s -X POST http://127.0.0.1:4141/api/refine --data-binary '$PAYLOAD' > /dev/null"`;
+const HYBRID_SNIPPET = `# Use Presidio (or GLiNER / Privacy Filter) as Ocultar's Tier 2 detector:
+# Expose a thin local HTTP adapter implementing:
+#   GET  /health -> 200 OK
+#   POST /scan   -> {"text": "..."} => {"PERSON": ["Jane Roe"], "LOCATION": ["Paris"]}
+#
+# Then point Ocultar at it over loopback:
+SLM_SIDECAR_URL=http://127.0.0.1:8085 ./ocultar -serve 4141`;
 
 const FAQS = [
   {
-    q: "Does Microsoft Presidio have an official MCP server for Claude?",
-    a: "No. Presidio does not publish a first-party MCP server; integrations with Claude or other MCP hosts rely on third-party wrappers or external AI gateways. OCULTAR maintains first-party MCP packages on PyPI for Claude (ocultar-claude-mcp), Mistral (ocultar-mistral-mcp), and Goose (ocultar-goose-mcp).",
+    q: "Should I replace Presidio with Ocultar, or use them together?",
+    a: "They solve adjacent layers. Presidio detects and anonymizes PII; Ocultar is the zero-egress proxy, encrypted vault, reversible re-hydration layer, and cryptographic audit log around whichever detector you prefer. You can run Ocultar's built-in Go tiers + Privacy Filter, or wrap Presidio in a small service that speaks Ocultar's Tier 2 HTTP /scan sidecar contract.",
   },
   {
-    q: "Can OCULTAR restore redacted PII after an LLM responds?",
-    a: "Yes. Every detected value is replaced with a deterministic HMAC-SHA256 token and encrypted into a local AES-256-GCM vault. Callers holding OCU_AUDITOR_TOKEN can restore specific tokens through POST /api/reveal, and every reveal is recorded in an Ed25519-signed audit log.",
+    q: "Where does Microsoft Presidio clearly beat Ocultar?",
+    a: "Presidio wins on maturity of deterministic rule recognizers and checksums, in-process Python embedding for ETL/Spark notebooks, built-in image/OCR redaction (presidio-image-redactor), and a permissive MIT license.",
   },
   {
-    q: "When is Microsoft Presidio a better fit than OCULTAR?",
-    a: "Choose Presidio if you are embedding PII detection directly inside a Python ETL or Spark pipeline, need built-in image/OCR redaction (presidio-image-redactor), or require a permissive MIT license instead of AGPLv3.",
+    q: "Can Ocultar restore redacted PII after an LLM responds?",
+    a: "Yes. Every detected value is replaced with a deterministic HMAC-SHA256 token ([EMAIL_9c8f7a1b2d3e4f50]) and encrypted in a local AES-256-GCM vault (DuckDB or PostgreSQL). apps/proxy re-hydrates buffered HTTP responses, apps/sombra re-hydrates SSE streams with split-token buffering, and /api/reveal restores specific tokens for holders of OCU_AUDITOR_TOKEN.",
   },
   {
-    q: "Does OCULTAR require a GPU or Python runtime?",
-    a: "No. OCULTAR's core Refinery is a compiled Go binary executing regex, checksum, libphonenumber, and contextual heuristic shields locally. An optional Tier 2 SLM sidecar can be enabled via SLM_SIDECAR_URL when you want neural NER on top of deterministic shields.",
+    q: "Where do Ed25519 hash-chained audit logs live?",
+    a: "Ed25519 + SHA-256 hash-chained audit logging (ImmutableLogger) is open source in apps/proxy (when OCU_AUDIT_PRIVATE_KEY is set) and apps/sombra. The standalone Refinery CLI server (-serve 4141) writes plain-JSON entries via BasicFileLogger.",
   },
 ];
 
@@ -98,31 +118,96 @@ export default function VsPresidio() {
 
   return (
     <ContentLayout
-      eyebrow="Technical Comparison"
-      title="OCULTAR vs Microsoft Presidio"
-      lead="Both tools detect and mask PII locally without calling a cloud DLP API. They diverge on runtime architecture, deployment footprint, reversible tokenization, and first-party LLM/MCP integration."
-      meta="Updated Nov 2026 · Covers OCULTAR v1.16 (Go) vs Presidio (Data Privacy Stack / Python)"
+      eyebrow="Technical Teardown"
+      title="Ocultar vs Microsoft Presidio"
+      lead="Presidio detects PII. Ocultar is the zero-egress proxy, vault, re-hydration, and audit layer around whichever detector you choose. Here is an honest breakdown of where Presidio wins and where Ocultar adds value."
+      meta="Updated Nov 2026 · Ocultar (Go, AGPLv3) vs Microsoft Presidio (Python, MIT)"
       breadcrumbs={[
         { label: "Home", to: "/" },
-        { label: "OCULTAR vs Microsoft Presidio" },
+        { label: "Ocultar vs Microsoft Presidio" },
       ]}
     >
       <section className="space-y-4">
         <h2 className="text-2xl font-semibold text-foreground">
-          The short version
+          Detection vs. the proxy &amp; vault layer
         </h2>
         <p>
-          <strong className="text-foreground">Microsoft Presidio</strong> (now maintained under the{" "}
-          <code className="font-mono text-[13px] text-primary">data-privacy-stack</code> GitHub organization) is a
-          mature Python framework for PII detection and anonymization. It excels inside Python data pipelines,
-          notebooks, and batch jobs where spaCy or Hugging Face models already fit your stack.
+          <strong className="text-foreground">Microsoft Presidio</strong> (maintained under the{" "}
+          <code className="font-mono text-[13px] text-primary">data-privacy-stack</code> organization) is a mature
+          Python toolkit for recognizing and anonymizing PII. It is widely used in Python ETL jobs, notebooks, and
+          microservices where teams need well-tested recognizers and a permissive MIT license.
         </p>
         <p>
-          <strong className="text-foreground">OCULTAR</strong> is a compiled Go zero-egress firewall built
-          specifically for LLM workflows. It ships as a single local binary or container with deterministic,
-          reversible tokenization, an encrypted local vault, a fail-closed HTTP proxy, an OpenAI-compatible
-          gateway (Sombra), and first-party MCP servers for Claude, Mistral, and Goose.
+          <strong className="text-foreground">Ocultar</strong> is an open-source Go PII proxy for LLMs. Rather than
+          forcing an either/or choice on NER models, Ocultar focuses on what sits <em>around</em> detection in
+          production LLM pipelines: fail-closed proxying, deterministic reversible tokenization, an encrypted local
+          vault, SSE split-token re-hydration (in <code className="font-mono text-[13px] text-foreground">apps/sombra</code>),
+          Ed25519 + SHA-256 hash-chained audit logs (in{" "}
+          <code className="font-mono text-[13px] text-foreground">apps/proxy</code> and{" "}
+          <code className="font-mono text-[13px] text-foreground">apps/sombra</code>), and first-party MCP servers.
         </p>
+      </section>
+
+      <section className="space-y-4 rounded-xl border border-border bg-surface/50 p-6">
+        <h2 className="text-xl font-semibold text-foreground">
+          Where Microsoft Presidio wins
+        </h2>
+        <ul className="list-disc pl-5 space-y-2 text-[14.5px]">
+          <li>
+            <strong className="text-foreground">Deterministic rule maturity &amp; checksums:</strong> years of
+            community-hardened country recognizers, context-word score boosting, and checksum validators across
+            dozens of entity types.
+          </li>
+          <li>
+            <strong className="text-foreground">In-process Python embedding:</strong> import{" "}
+            <code className="font-mono text-[13px] text-foreground">presidio_analyzer</code> directly inside pandas,
+            Spark, or FastAPI jobs with no extra network hop or Go sidecar.
+          </li>
+          <li>
+            <strong className="text-foreground">Image &amp; OCR redaction:</strong>{" "}
+            <code className="font-mono text-[13px] text-foreground">presidio-image-redactor</code> handles bounding
+            boxes and Tesseract OCR out of the box; Ocultar is text/JSON/CSV-only.
+          </li>
+          <li>
+            <strong className="text-foreground">Permissive MIT license:</strong> embed and modify inside proprietary
+            software without AGPLv3 §13 obligations or a commercial license.
+          </li>
+        </ul>
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-2xl font-semibold text-foreground">
+          Where Ocultar adds value
+        </h2>
+        <ul className="list-disc pl-6 space-y-2">
+          <li>
+            <strong className="text-foreground">Reversible tokenization &amp; local vault:</strong> deterministic
+            deployment-keyed HMAC-SHA256 tokens (for example,{" "}
+            <code className="font-mono text-[13px] text-primary">[EMAIL_9c8f7a1b2d3e4f50]</code>) backed by an
+            AES-256-GCM DuckDB or PostgreSQL vault with GDPR retention sweeps and an Entity Registry that collapses
+            name variants to a single canonical token (<code className="font-mono text-[13px] text-primary">[PERSON_1]</code>).
+          </li>
+          <li>
+            <strong className="text-foreground">Fail-closed proxy &amp; SSE streaming re-hydration:</strong>{" "}
+            <code className="font-mono text-[13px] text-foreground">apps/proxy</code> blocks requests on redaction or
+            queue errors rather than leaking plaintext;{" "}
+            <code className="font-mono text-[13px] text-foreground">apps/sombra</code> exposes{" "}
+            <code className="font-mono text-[13px] text-foreground">/v1/chat/completions</code> with split-token SSE
+            re-hydration (<code className="font-mono text-[13px] text-foreground">StreamRehydrator</code>) on its
+            OpenAI and Claude adapters.
+          </li>
+          <li>
+            <strong className="text-foreground">Tamper-evident audit logs:</strong> open-source SHA-256 hash-chained,
+            Ed25519-signed audit logs in <code className="font-mono text-[13px] text-foreground">apps/proxy</code> and{" "}
+            <code className="font-mono text-[13px] text-foreground">apps/sombra</code> (while the Refinery HTTP server
+            uses plain-JSON <code className="font-mono text-[13px] text-foreground">BasicFileLogger</code>).
+          </li>
+          <li>
+            <strong className="text-foreground">Zero-egress guardrails &amp; MCP servers:</strong> loopback-only Tier 2
+            guard (<code className="font-mono text-[13px] text-foreground">OCU_ALLOW_REMOTE_SLM</code>), SSRF IP
+            blocklist, and first-party PyPI MCP servers for Claude, Mistral, and Goose.
+          </li>
+        </ul>
       </section>
 
       <section className="space-y-4">
@@ -137,7 +222,7 @@ export default function VsPresidio() {
                   Dimension
                 </th>
                 <th className="py-3.5 px-4 font-mono text-[11px] uppercase tracking-wider text-primary">
-                  OCULTAR
+                  Ocultar
                 </th>
                 <th className="py-3.5 px-4 font-mono text-[11px] uppercase tracking-wider text-foreground">
                   Microsoft Presidio
@@ -161,145 +246,38 @@ export default function VsPresidio() {
 
       <section className="space-y-4">
         <h2 className="text-2xl font-semibold text-foreground">
-          1. Deployment footprint
+          Using Presidio behind Ocultar
         </h2>
         <p>
-          Presidio splits detection and redaction into two Flask microservices (
-          <code className="font-mono text-[13px] text-foreground">presidio-analyzer</code> and{" "}
-          <code className="font-mono text-[13px] text-foreground">presidio-anonymizer</code>). Even when installed
-          via <code className="font-mono text-[13px] text-foreground">pip</code>, the default NLP engine pulls
-          spaCy and a multi-hundred-megabyte language model (
-          <code className="font-mono text-[13px] text-foreground">en_core_web_lg</code>).
+          You do not have to abandon existing Presidio recognizers to get Ocultar's proxy, encrypted vault, and audit
+          chain. Ocultar's Tier 2 <code className="font-mono text-[13px] text-foreground">RemoteScanner</code> calls
+          any local HTTP service implementing <code className="font-mono text-[13px] text-foreground">POST /scan</code>{" "}
+          and <code className="font-mono text-[13px] text-foreground">GET /health</code>:
         </p>
-        <p>
-          OCULTAR's core Refinery and Proxy compile to static Go binaries. The Docker image is ~155 MB and runs
-          Tiers 0.1–1.5 and Tier 3 (Base64/JWT evasion decoding, custom dictionary, entity registry, 50+ national ID
-          and financial regex/checksum rules, libphonenumber, address heuristics, greeting/signature detection) with
-          no Python interpreter and no ML runtime. If you need neural NER for unstructured names, you opt into the
-          local Tier 2 SLM sidecar via <code className="font-mono text-[13px] text-foreground">SLM_SIDECAR_URL</code>.
-        </p>
+        <CodeBlock code={HYBRID_SNIPPET} language="bash" filename="tier2-adapter.sh" />
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-2xl font-semibold text-foreground">
+          Deployment commands
+        </h2>
         <div className="grid grid-cols-1 gap-4">
-          <CodeBlock code={OCULTAR_START} language="bash" filename="OCULTAR — single container" />
+          <CodeBlock code={OCULTAR_START} language="bash" filename="Ocultar — single sidecar container" />
           <CodeBlock code={PRESIDIO_START} language="bash" filename="Presidio — two containers or Python + spaCy" />
         </div>
       </section>
 
       <section className="space-y-4">
         <h2 className="text-2xl font-semibold text-foreground">
-          2. Zero-egress & fail-closed architecture
+          Reproducible benchmarks
         </h2>
         <p>
-          Presidio is a detection/anonymization component; it does not enforce how your application handles timeouts,
-          crashes, or outbound network traffic. If your wrapper catches an exception from the analyzer and falls back
-          to sending the original prompt, raw PII leaks to the upstream LLM.
+          Head-to-head accuracy (precision/recall/F1 across clean English, obfuscated chat, EU national IDs, FR/ES
+          text, and secrets), latency p50/p95, added streaming TTFT, peak RSS, and cold-start measurements comparing
+          Ocultar, Presidio, and GLiNER-PII are tracked in the repository's reproducible{" "}
+          <code className="font-mono text-[13px] text-foreground">benchmarks/</code> harness: <strong>TBD</strong>{" "}
+          (published once reviewed).
         </p>
-        <p>
-          OCULTAR enforces fail-closed behavior at the proxy and MCP boundary:
-        </p>
-        <ul className="list-disc pl-6 space-y-2">
-          <li>
-            <strong className="text-foreground">Synchronous blocking pipeline:</strong>{" "}
-            <code className="font-mono text-[13px] text-foreground">redactBody()</code> must succeed and persist
-            tokens to the encrypted vault before an upstream socket is opened. Any error returns HTTP 500 (or 429 on
-            queue saturation) and aborts the request.
-          </li>
-          <li>
-            <strong className="text-foreground">Loopback guard for Tier 2 NER:</strong>{" "}
-            <code className="font-mono text-[13px] text-foreground">NewRemoteScanner</code> refuses to dial a
-            non-loopback <code className="font-mono text-[13px] text-foreground">SLM_SIDECAR_URL</code> unless{" "}
-            <code className="font-mono text-[13px] text-foreground">OCU_ALLOW_REMOTE_SLM=true</code> is explicitly
-            set, preventing accidental exfiltration of raw text to a misconfigured host.
-          </li>
-          <li>
-            <strong className="text-foreground">SSRF protection:</strong> the proxy blocks RFC 1918, loopback,
-            link-local, and DNS-rebinding targets on upstream requests.
-          </li>
-        </ul>
-      </section>
-
-      <section className="space-y-4">
-        <h2 className="text-2xl font-semibold text-foreground">
-          3. Reversible tokenization vs. one-way anonymization
-        </h2>
-        <p>
-          In LLM workflows, one-way redaction (replacing every name with{" "}
-          <code className="font-mono text-[13px] text-foreground">&lt;PERSON&gt;</code>) destroys coreference: the
-          model cannot tell whether two mentions refer to the same customer, and you cannot restore real values in
-          the model's reply.
-        </p>
-        <p>
-          OCULTAR generates deterministic deployment-keyed HMAC-SHA256 tokens (for example,{" "}
-          <code className="font-mono text-[13px] text-primary">[PERSON_f0d48c8f]</code> and{" "}
-          <code className="font-mono text-[13px] text-primary">[IBAN_72eb0d24]</code>) and stores the mapping in a
-          local AES-256-GCM encrypted vault (DuckDB by default, PostgreSQL HA for multi-node deployments) with an
-          automatic 90-day retention sweep. Pre-seeding an Entity Registry ensures{" "}
-          <code className="font-mono text-[13px] text-foreground">"Alice"</code>,{" "}
-          <code className="font-mono text-[13px] text-foreground">"A. Martin"</code>, and{" "}
-          <code className="font-mono text-[13px] text-foreground">"Alice Martin"</code> all collapse to the same
-          token across sessions.
-        </p>
-      </section>
-
-      <section className="space-y-4">
-        <h2 className="text-2xl font-semibold text-foreground">
-          4. Speed & benchmarking on your own payloads
-        </h2>
-        <p>
-          We do not publish synthetic cross-tool benchmark tables without identical hardware and corpora.
-          Architecturally, OCULTAR's Tier 0.1–1.5 and Tier 3 shields execute inside a compiled Go process with
-          pre-compiled regular expressions and zero Python interpreter or transformer cold-start overhead. When Tier
-          2 SLM NER is enabled, the local model adds roughly ~200 ms per call depending on hardware.
-        </p>
-        <p>
-          Measure latency directly against your own document distribution:
-        </p>
-        <CodeBlock code={BENCHMARK_SNIPPET} language="bash" filename="benchmark-local.sh" />
-      </section>
-
-      <section className="space-y-4">
-        <h2 className="text-2xl font-semibold text-foreground">
-          5. MCP integration for Claude, Mistral, and Goose
-        </h2>
-        <p>
-          Presidio does not ship an official Model Context Protocol server. OCULTAR publishes three first-party PyPI
-          packages (<code className="font-mono text-[13px] text-primary">ocultar-claude-mcp</code>,{" "}
-          <code className="font-mono text-[13px] text-primary">ocultar-mistral-mcp</code>, and{" "}
-          <code className="font-mono text-[13px] text-primary">ocultar-goose-mcp</code>) that talk exclusively to
-          your local Refinery over <code className="font-mono text-[13px] text-foreground">localhost</code> and fail
-          closed if the Refinery is unreachable. See the{" "}
-          <Link
-            to="/guides/redact-pii-claude-mcp"
-            className="text-primary hover:underline underline-offset-4"
-          >
-            Claude Desktop & Claude Code MCP setup guide
-          </Link>{" "}
-          for copy-pasteable configs.
-        </p>
-      </section>
-
-      <section className="space-y-4 rounded-xl border border-border bg-surface/50 p-6">
-        <h2 className="text-xl font-semibold text-foreground">
-          When Microsoft Presidio is the better choice
-        </h2>
-        <ul className="list-disc pl-5 space-y-2 text-[14.5px]">
-          <li>
-            <strong className="text-foreground">Embedded Python ETL / Spark jobs:</strong> if you want to import a
-            Python library in-process without running a separate HTTP sidecar.
-          </li>
-          <li>
-            <strong className="text-foreground">Image and screenshot redaction:</strong> Presidio's{" "}
-            <code className="font-mono text-[13px] text-foreground">presidio-image-redactor</code> handles bounding
-            boxes and Tesseract OCR out of the box.
-          </li>
-          <li>
-            <strong className="text-foreground">Permissive MIT licensing requirement:</strong> if your legal policy
-            prohibits AGPLv3 dependencies and you do not want a commercial license.
-          </li>
-          <li>
-            <strong className="text-foreground">Existing spaCy/Transformers recognizers:</strong> if your team has
-            already invested in custom Python recognizers tuned on internal corpora.
-          </li>
-        </ul>
       </section>
 
       <section className="space-y-5">
@@ -317,8 +295,8 @@ export default function VsPresidio() {
       </section>
 
       <RepoCTA
-        heading="Test OCULTAR against your own payloads"
-        description="Single Go binary or Docker container. No cloud account, no telemetry, AGPLv3 open source."
+        heading="Pair Ocultar with your preferred detector"
+        description="Open-source Go PII proxy for LLMs. Zero-egress, reversible vault, AGPLv3 with commercial licensing available."
       />
     </ContentLayout>
   );
