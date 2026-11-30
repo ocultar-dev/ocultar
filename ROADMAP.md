@@ -116,4 +116,4 @@ Candidates for standalone agents, surfaced while auditing a draft skill library 
 
 ---
 
-*AGPLv3 — Self-hosting is free and always will be. Commercial licensing available, see [COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md).*
+*AGPLv3 — Self-hosting is free and always will be.*

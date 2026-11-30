@@ -132,4 +132,4 @@ If the Refinery is unreachable, both tools fail closed: raw PII is never forward
 
 ## License
 
-AGPLv3 — see [LICENSE](../../LICENSE). Commercial licensing available for organizations that cannot comply with AGPLv3's source-disclosure requirements — see [COMMERCIAL_LICENSE.md](../../COMMERCIAL_LICENSE.md).
+AGPLv3 — see [LICENSE](../../LICENSE).

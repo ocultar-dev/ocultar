@@ -133,4 +133,4 @@ Ocultar ensures that:
 
 ## License
 
-AGPLv3 — see [LICENSE](../../LICENSE). Commercial licensing available for organizations that cannot comply with AGPLv3's source-disclosure requirements — see [COMMERCIAL_LICENSE.md](../../COMMERCIAL_LICENSE.md).
+AGPLv3 — see [LICENSE](../../LICENSE).

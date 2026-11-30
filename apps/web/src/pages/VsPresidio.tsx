@@ -65,7 +65,7 @@ const COMPARISON_ROWS = [
   },
   {
     dimension: "License",
-    ocultar: "AGPLv3 (commercial license available; unmodified sidecar use does not make your app AGPL)",
+    ocultar: "AGPLv3 (unmodified sidecar use does not make your app AGPL)",
     presidio: "MIT",
   },
 ];
@@ -170,7 +170,7 @@ export default function VsPresidio() {
           </li>
           <li>
             <strong className="text-foreground">Permissive MIT license:</strong> embed and modify inside proprietary
-            software without AGPLv3 §13 obligations or a commercial license.
+            software without AGPLv3 §13 obligations.
           </li>
         </ul>
       </section>
@@ -296,7 +296,7 @@ export default function VsPresidio() {
 
       <RepoCTA
         heading="Pair Ocultar with your preferred detector"
-        description="Open-source Go PII proxy for LLMs. Zero-egress, reversible vault, AGPLv3 with commercial licensing available."
+        description="Open-source Go PII proxy for LLMs. Zero-egress, reversible vault, AGPLv3."
       />
     </ContentLayout>
   );

@@ -33,7 +33,7 @@ A few things that used to sit behind a "contact sales" link are just... in the r
 - **MCP integrations** for Claude, Goose, and Mistral's Le Chat — `pip install ocultar-claude-mcp` (or `-goose-mcp`, `-mistral-mcp`) and your agent gets `refine_text`, `reveal_tokens`, entity registry tools, and a `sombra_query` tool for free.
 - **Deep-scan NER, SIEM-compatible audit forwarding, Ed25519-signed immutable audit logs, PostgreSQL HA vault** — governance features that used to be the enterprise pitch. No license key, no gating.
 
-The reasoning is simple: a privacy tool people can't fully audit isn't actually a privacy tool, it's a trust exercise. AGPLv3 plus a commercial license option (for teams who need to embed it without the copyleft obligations) felt like the honest way to keep building this without asking anyone to take our word for it.
+The reasoning is simple: a privacy tool people can't fully audit isn't actually a privacy tool, it's a trust exercise. AGPLv3 felt like the honest way to keep building this without asking anyone to take our word for it.
 
 ## Try it
 

@@ -250,4 +250,4 @@ All three extensions share the same environment variables:
 
 ## License
 
-AGPLv3 — see [LICENSE](https://github.com/ocultar-dev/ocultar/blob/main/LICENSE). Commercial licensing available — see [COMMERCIAL_LICENSE.md](https://github.com/ocultar-dev/ocultar/blob/main/COMMERCIAL_LICENSE.md).
+AGPLv3 — see [LICENSE](https://github.com/ocultar-dev/ocultar/blob/main/LICENSE).
