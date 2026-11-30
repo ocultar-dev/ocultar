@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 - **Commercial license references**: deleted `COMMERCIAL_LICENSE.md` and every mention of a commercial or dual license (README badge and License FAQ, ROADMAP, website, `llms.txt`, MCP READMEs). Ocultar is licensed AGPLv3 only; there is no commercial license or paid tier.
+- **Website ROI calculator**: removed the €24,900/year "OCULTAR Enterprise" license line; Ocultar's cost is now shown as local compute only.
+
+### Changed
+- **MCP extensions 0.3.2**: `ocultar-claude-mcp`, `ocultar-goose-mcp` and `ocultar-mistral-mcp` re-released so their PyPI pages no longer mention a commercial license. No code changes.
 
 ### Fixed
 - **MCP extensions crash on install (0.3.1)**: `ocultar-claude-mcp`, `ocultar-goose-mcp` and `ocultar-mistral-mcp` 0.3.0 declared `mcp>=1.0.0` with no upper bound, so a fresh `pip install` pulled `mcp` 2.x and the servers crashed on startup (`AttributeError: 'Server' object has no attribute 'list_tools'`). 0.3.1 pins `mcp>=1.0.0,<2.0.0`.
