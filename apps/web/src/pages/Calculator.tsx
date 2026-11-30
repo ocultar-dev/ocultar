@@ -12,7 +12,6 @@ const PROVIDERS: Record<ProviderId, { name: string; processing: number; egress: 
 };
 
 const GB_PER_TB = 1000;
-const OCULTAR_MONTHLY = 2075;
 const LOCAL_COMPUTE_PER_TB = 20;
 
 const fmt = (val: number) =>
@@ -35,7 +34,7 @@ export default function Calculator() {
   const totalCloudNetMonthly   = totalCloudGrossMonthly - discountValueMonthly;
   const effectiveRate          = listPricePerGB * (1 - discountMultiplier);
   const localComputeMonthly    = volume * LOCAL_COMPUTE_PER_TB;
-  const totalOcultarMonthly    = OCULTAR_MONTHLY + localComputeMonthly;
+  const totalOcultarMonthly    = localComputeMonthly;
   const totalCloudAnnual       = totalCloudNetMonthly * 12;
   const totalOcultarAnnual     = totalOcultarMonthly * 12;
   const annualSavings          = Math.max(0, totalCloudAnnual - totalOcultarAnnual);
@@ -171,12 +170,12 @@ export default function Calculator() {
                   <span className="text-xs font-mono text-emerald-400 uppercase tracking-widest">Zero-Egress</span>
                   <Shield className="w-4 h-4 text-emerald-500" />
                 </div>
-                <div className="text-base font-bold text-white">OCULTAR Enterprise</div>
+                <div className="text-base font-bold text-white">OCULTAR (self-hosted)</div>
                 <div className="flex flex-col gap-1.5 text-sm text-slate-500 font-mono">
-                  <div className="flex justify-between"><span>Enterprise License</span><span className="text-emerald-400">€2,075</span></div>
+                  <div className="flex justify-between"><span>License (AGPLv3)</span><span className="text-emerald-400">{fmt(0)}</span></div>
                   <div className="text-xs text-slate-700 leading-relaxed py-1">
                     Proxy · Sombra · Refinery · Vault · Connectors · SIEM<br />
-                    Annual: €24,900 · fixed regardless of volume
+                    Free and open source · no per-GB fees
                   </div>
                   <div className="flex justify-between"><span>Local Compute</span><span>{fmt(localComputeMonthly)}</span></div>
                 </div>
@@ -201,7 +200,7 @@ export default function Calculator() {
                 </div>
                 <div className="flex flex-col gap-2">
                   <div className="flex justify-between text-xs font-mono">
-                    <span className="text-emerald-500">OCULTAR Enterprise</span>
+                    <span className="text-emerald-500">OCULTAR (self-hosted)</span>
                     <span className="text-emerald-400 font-bold">{fmt(totalOcultarMonthly)}</span>
                   </div>
                   <div className="h-3 bg-white/5 rounded-full overflow-hidden">

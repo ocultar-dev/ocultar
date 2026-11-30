@@ -1,6 +1,6 @@
 # Ocultar — open-source PII proxy for LLMs (zero-egress, re-hydrating, auditable)
 
-[![AGPL v3](https://img.shields.io/badge/license-AGPL%20v3-blue.svg)](LICENSE) [![Commercial License](https://img.shields.io/badge/license-Commercial-green.svg)](COMMERCIAL_LICENSE.md)
+[![AGPL v3](https://img.shields.io/badge/license-AGPL%20v3-blue.svg)](LICENSE)
 [![Go 1.26+](https://img.shields.io/badge/go-1.26%2B-00ADD8.svg)](https://go.dev)
 [![Docker](https://img.shields.io/badge/docker-ghcr.io%2Focultar--dev%2Focultar-blue?logo=docker)](https://github.com/ocultar-dev/ocultar/pkgs/container/ocultar)
 [![Release](https://img.shields.io/github/v/release/ocultar-dev/ocultar)](https://github.com/ocultar-dev/ocultar/releases/latest)
@@ -9,7 +9,7 @@
 
 > Presidio, GLiNER, and Privacy Filter *detect* PII. Ocultar is the proxy, vault, re-hydration, and audit layer around whichever detector you choose.
 
-All components — Refinery HTTP server, transparent HTTP proxy (`apps/proxy`), Sombra OpenAI-compatible streaming gateway (`apps/sombra`), DuckDB/PostgreSQL encrypted vault, and Ed25519 + SHA-256 hash-chained audit logs — are open source under AGPLv3 (with a [commercial license](COMMERCIAL_LICENSE.md) available).
+All components — Refinery HTTP server, transparent HTTP proxy (`apps/proxy`), Sombra OpenAI-compatible streaming gateway (`apps/sombra`), DuckDB/PostgreSQL encrypted vault, and Ed25519 + SHA-256 hash-chained audit logs — are open source under AGPLv3.
 
 ---
 
@@ -86,7 +86,7 @@ Ocultar ships with built-in deterministic Go shields (Base64 evasion decoding, p
 | **Microsoft Presidio** | Built-in (regex, checksums, spaCy / Transformers NER) | Partial: the `encrypt` operator plus `DeanonymizeEngine` restores values if you keep the key and each call's results. No shared token vault or deterministic cross-call tokens | No | No built-in cryptographic audit log | Python library or 2 Flask containers (`analyzer` + `anonymizer`) | MIT |
 | **GLiNER-PII** | Zero-shot neural NER model (HuggingFace / ONNX) | No (detection only) | No | No | Python library / self-hosted inference server | Apache-2.0 |
 | **OpenAI Privacy Filter** | Local token-classification SLM (`openai/privacy-filter`) | No (detection only; default Tier 2 sidecar in Ocultar) | No | No | HuggingFace Transformers model | Apache-2.0 |
-| **Ocultar** | Built-in deterministic Go tiers + pluggable Tier 2 HTTP/SLM sidecar (`POST /scan`) | Yes — deterministic HMAC-SHA256 tokens + AES-256-GCM vault (DuckDB / PostgreSQL) + Entity Registry | **By binary:** `apps/sombra` streams SSE with split-token buffering (`OpenAI`, `Claude`, `Gemini`, `Local` adapters; streamed `tool_calls` not yet forwarded); `apps/proxy` buffers full responses | **By binary (open source):** Ed25519 + SHA-256 hash-chained log in `apps/proxy` and `apps/sombra`; plain-JSON `BasicFileLogger` in Refinery CLI server (`-serve 4141`) | Compiled Go binary / Docker sidecar (+ optional Python or `llama.cpp` Tier 2 sidecar) | AGPLv3 (commercial license available) |
+| **Ocultar** | Built-in deterministic Go tiers + pluggable Tier 2 HTTP/SLM sidecar (`POST /scan`) | Yes — deterministic HMAC-SHA256 tokens + AES-256-GCM vault (DuckDB / PostgreSQL) + Entity Registry | **By binary:** `apps/sombra` streams SSE with split-token buffering (`OpenAI`, `Claude`, `Gemini`, `Local` adapters; streamed `tool_calls` not yet forwarded); `apps/proxy` buffers full responses | **By binary (open source):** Ed25519 + SHA-256 hash-chained log in `apps/proxy` and `apps/sombra`; plain-JSON `BasicFileLogger` in Refinery CLI server (`-serve 4141`) | Compiled Go binary / Docker sidecar (+ optional Python or `llama.cpp` Tier 2 sidecar) | AGPLv3 |
 
 ### Benchmarks
 
@@ -187,13 +187,13 @@ CGO_ENABLED=1 make test
 
 ## License FAQ
 
-Ocultar is dual-licensed under **GNU AGPLv3** ([LICENSE](LICENSE)) and a **Commercial License** ([COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md)).
+Ocultar is licensed under the **GNU AGPLv3** ([LICENSE](LICENSE)). There is no separate commercial license and no paid tier: every component is free under the same terms.
 
 - **Does running Ocultar unmodified as a sidecar or proxy make my application AGPL?**
   No. Running Ocultar unmodified as a separate sidecar or HTTP proxy does not make your application code subject to AGPLv3. Your application talks to Ocultar over the network (HTTP) like any other infrastructure service.
 - **When does AGPLv3 require me to share source code?**
   If you modify Ocultar itself and offer that modified version to users over a network (for example, as part of a hosted product or SaaS), AGPLv3 §13 requires you to make the source code of your modifications available under AGPLv3.
-- **When do I need a commercial license?**
-  If you need to modify Ocultar without publishing your modifications, embed Ocultar directly inside a proprietary binary/product, or require commercial terms (warranty, SLA, indemnification), the commercial license covers those uses. See [ocultar.dev](https://ocultar.dev) and [COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md).
+- **What about versions released before July 2026?**
+  Releases up to and including v1.15.0 were published under Apache 2.0 and remain available under Apache 2.0 at their original tags.
 
 *This FAQ is for general information only and is not legal advice.*

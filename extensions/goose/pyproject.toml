@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ocultar-goose-mcp"
-version = "0.3.1"
+version = "0.3.2"
 description = "Zero-egress PII protection for Goose AI workflows via MCP stdio"
 readme = "README.md"
 license = { text = "AGPL-3.0-only" }

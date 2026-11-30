@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- **Commercial license references**: deleted `COMMERCIAL_LICENSE.md` and every mention of a commercial or dual license (README badge and License FAQ, ROADMAP, website, `llms.txt`, MCP READMEs). Ocultar is licensed AGPLv3 only; there is no commercial license or paid tier.
+- **Website ROI calculator**: removed the €24,900/year "OCULTAR Enterprise" license line; Ocultar's cost is now shown as local compute only.
+
+### Changed
+- **MCP extensions 0.3.2**: `ocultar-claude-mcp`, `ocultar-goose-mcp` and `ocultar-mistral-mcp` re-released so their PyPI pages no longer mention a commercial license. No code changes.
+
 ### Fixed
 - **MCP extensions crash on install (0.3.1)**: `ocultar-claude-mcp`, `ocultar-goose-mcp` and `ocultar-mistral-mcp` 0.3.0 declared `mcp>=1.0.0` with no upper bound, so a fresh `pip install` pulled `mcp` 2.x and the servers crashed on startup (`AttributeError: 'Server' object has no attribute 'list_tools'`). 0.3.1 pins `mcp>=1.0.0,<2.0.0`.
 - **MCP README quickstarts**: the Docker command now exports `OCU_AUDITOR_TOKEN` so it can be reused as `OCULTAR_AUDITOR_TOKEN` (previously generated inline and lost, making `reveal_tokens` unusable), and points at the Refinery on port `4141` rather than `docker compose up` (which starts `apps/proxy` on `8081`). Audit-log wording now matches the Refinery's plain-JSON `BasicFileLogger`.
@@ -19,7 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **MCP `sombra_query` tool**: added to all three MCP extensions (Claude, Goose, Mistral) — sends a prompt through the Sombra gateway for redact-route-rehydrate in one call. Requires `OCULTAR_SOMBRA_TOKEN`.
 
 ### Changed
-- **Relicensed from Apache 2.0 to AGPLv3** (2026-06-28), with a commercial license option for proprietary/SaaS use (see `COMMERCIAL_LICENSE.md`). Releases up to and including v1.15.0 remain under Apache 2.0.
+- **Relicensed from Apache 2.0 to AGPLv3** (2026-06-28). Releases up to and including v1.15.0 remain under Apache 2.0.
 - **Go toolchain raised to 1.26** across the workspace (`go.work` → `go 1.26.11`, all 7 modules → `go 1.26.0`, Dockerfiles → `golang:1.26-bookworm`). Required by `golang.org/x/crypto` v0.59.0, `google.golang.org/grpc` v1.85.0 and `prometheus/client_golang` v1.25.0, which Dependabot had been bumping per-module without updating `go.work`, breaking CI on every Go dependency PR.
 - **Dependency bumps (consolidated)**: `golang.org/x/crypto` 0.55.0 → 0.59.0, `google.golang.org/grpc` 1.83.2 → 1.85.0, `github.com/prometheus/client_golang` 1.24.1 → 1.25.0 in `apps/proxy`, `apps/sombra`, `services/refinery`; `github.com/klauspost/compress` pinned to v1.20.2 (fixes GO-2026-6865, pulled in transitively at v1.20.1 by the Prometheus bump).
 - **MCP Mistral extension default `OCULTAR_URL`**: changed from `http://localhost:8080` to `http://localhost:4141` to match the Claude and Goose extensions and this repo's standardized Refinery port. Existing 0.2.0 users relying on the old default will need to set `OCULTAR_URL` explicitly (or upgrade the Refinery's own `--serve` port to match) after upgrading.

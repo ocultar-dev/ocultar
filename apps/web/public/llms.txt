@@ -2,7 +2,7 @@
 
 > Open-source, zero-egress, local-first PII detection and redaction firewall written in Go with deterministic tokenization, an AES-256-GCM local vault, a fail-closed HTTP proxy, an OpenAI-compatible gateway (Sombra), and first-party MCP servers for Claude, Mistral, and Goose.
 
-OCULTAR runs entirely inside your own infrastructure (single Go binary or ~155 MB Docker container). It detects and replaces PII/PHI with deterministic HMAC-SHA256 tokens (`[EMAIL_bbbec93e]`, `[PERSON_f0d48c8f]`, `[IBAN_72eb0d24]`) before prompts reach external LLMs. Originals are encrypted at rest with AES-256-GCM (HKDF-SHA256 key derivation) in a local DuckDB or PostgreSQL HA vault. Every failure mode is fail-closed. Licensed under AGPLv3 (commercial license available).
+OCULTAR runs entirely inside your own infrastructure (single Go binary or ~155 MB Docker container). It detects and replaces PII/PHI with deterministic HMAC-SHA256 tokens (`[EMAIL_bbbec93e]`, `[PERSON_f0d48c8f]`, `[IBAN_72eb0d24]`) before prompts reach external LLMs. Originals are encrypted at rest with AES-256-GCM (HKDF-SHA256 key derivation) in a local DuckDB or PostgreSQL HA vault. Every failure mode is fail-closed. Licensed under AGPLv3.
 
 ## Core Pages
 

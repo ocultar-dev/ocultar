@@ -1,5 +1,7 @@
 # MCP Extensions: License Correction + Entity Registry & Sombra Query Tools
 
+> **Note (2026-11-30):** Ocultar no longer offers a commercial license and `COMMERCIAL_LICENSE.md` has been removed. Ocultar is licensed AGPLv3 only. Commercial-license wording below is historical; do not reuse it.
+
 **Date:** 2026-08-16
 **Status:** Approved
 
@@ -50,7 +52,7 @@ the current state of `ocultar-dev/ocultar`:
   `license: AGPL-3.0-or-later`.
 - `extensions/claude/README.md` and `extensions/mistral/README.md` license
   footer: `Apache 2.0 — see [LICENSE](../../LICENSE)` →
-  `AGPLv3 — see [LICENSE](../../LICENSE). Commercial licensing available, see [COMMERCIAL_LICENSE.md](../../COMMERCIAL_LICENSE.md).`
+  `AGPLv3 — see [LICENSE](../../LICENSE).`
   `extensions/goose/README.md` has no license footer today — add one in the
   same form for consistency with the other two.
 - No change to `LICENSE` or `COMMERCIAL_LICENSE.md` themselves — those are

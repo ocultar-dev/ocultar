@@ -1,5 +1,7 @@
 # MCP License Fix + Entity Registry & Sombra Query Tools Implementation Plan
 
+> **Note (2026-11-30):** Ocultar no longer offers a commercial license and `COMMERCIAL_LICENSE.md` has been removed. Ocultar is licensed AGPLv3 only. Commercial-license wording below is historical; do not reuse it.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Correct the license metadata across all three MCP extensions (Apache-2.0 → AGPLv3, matching the rest of the repo since 2026-06-28) and add two new capabilities — Entity Registry tools (Claude + Mistral only) and a `sombra_query` tool (all three) — bumping each package to `0.3.0`.
@@ -610,7 +612,7 @@ to:
 ```markdown
 ## License
 
-AGPLv3 — see [LICENSE](../../LICENSE). Commercial licensing available for organizations that cannot comply with AGPLv3's source-disclosure requirements — see [COMMERCIAL_LICENSE.md](../../COMMERCIAL_LICENSE.md).
+AGPLv3 — see [LICENSE](../../LICENSE).
 ```
 
 Change the tools table:
@@ -976,7 +978,7 @@ Add a license footer at the end of the file (the file currently has none):
 
 ## License
 
-AGPLv3 — see [LICENSE](../../LICENSE). Commercial licensing available for organizations that cannot comply with AGPLv3's source-disclosure requirements — see [COMMERCIAL_LICENSE.md](../../COMMERCIAL_LICENSE.md).
+AGPLv3 — see [LICENSE](../../LICENSE).
 ```
 
 - [ ] **Step 9: Commit**
@@ -1565,7 +1567,7 @@ to:
 ```markdown
 ## License
 
-AGPLv3 — see [LICENSE](../../LICENSE). Commercial licensing available for organizations that cannot comply with AGPLv3's source-disclosure requirements — see [COMMERCIAL_LICENSE.md](../../COMMERCIAL_LICENSE.md).
+AGPLv3 — see [LICENSE](../../LICENSE).
 ```
 
 Change the tools table:
@@ -1833,7 +1835,7 @@ Replace with:
 ```markdown
 ## License
 
-AGPLv3 — see [LICENSE](https://github.com/ocultar-dev/ocultar/blob/main/LICENSE). Commercial licensing available — see [COMMERCIAL_LICENSE.md](https://github.com/ocultar-dev/ocultar/blob/main/COMMERCIAL_LICENSE.md).
+AGPLv3 — see [LICENSE](https://github.com/ocultar-dev/ocultar/blob/main/LICENSE).
 ```
 
 - [ ] **Step 7: Add a CHANGELOG.md entry**
