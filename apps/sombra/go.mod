@@ -11,7 +11,7 @@ replace github.com/ocultar-dev/ocultar/internal/pii => ../../internal/pii
 replace github.com/ocultar-dev/ocultar/pkg/gateway => ../../pkg/gateway
 
 require (
-	github.com/golang-jwt/jwt/v5 v5.3.1
+	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/ocultar-dev/ocultar v0.0.0-00010101000000-000000000000
 	github.com/ocultar-dev/ocultar/internal/pii v0.0.0-00010101000000-000000000000
 	github.com/ocultar-dev/ocultar/pkg/gateway v0.0.0-20260716110046-46d3348239b8
