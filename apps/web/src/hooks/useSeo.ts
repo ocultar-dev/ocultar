@@ -70,7 +70,12 @@ export function useSeo({ path, title, description, noindex }: UseSeoOptions) {
 
     document.title = meta.title;
     upsertMeta("name", "description", meta.description);
-    upsertCanonical(canonical);
+    if (meta.noindex) {
+      // A noindex page (e.g. the 404) must not declare itself canonical.
+      document.head.querySelector('link[rel="canonical"]')?.remove();
+    } else {
+      upsertCanonical(canonical);
+    }
 
     upsertMeta("property", "og:site_name", SITE_NAME);
     upsertMeta("property", "og:type", meta.ogType);

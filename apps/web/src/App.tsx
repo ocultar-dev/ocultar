@@ -5,7 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Index from "./pages/Index.tsx";
 import Solutions from "./pages/Solutions.tsx";
-import Docs from "./pages/Docs.tsx";
+import DocsRoute from "./pages/Docs.tsx";
 import Calculator from "./pages/Calculator.tsx";
 import RiskAssessment from "./pages/RiskAssessment.tsx";
 import Privacy from "./pages/Privacy.tsx";
@@ -21,7 +21,7 @@ export const AppRoutes = () => (
   <Routes>
     <Route path="/" element={<Index />} />
     <Route path="/solutions" element={<Solutions />} />
-    <Route path="/docs/*" element={<Docs />} />
+    <Route path="/docs/*" element={<DocsRoute />} />
     <Route path="/calculator" element={<Calculator />} />
     <Route path="/risk-assessment" element={<RiskAssessment />} />
     <Route path="/privacy" element={<Privacy />} />

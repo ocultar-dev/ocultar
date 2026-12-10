@@ -237,4 +237,4 @@ The Google Gemini API requires specific programmatic model names (e.g., `gemini-
 > **Security Guidance:** Never expose your `OCU_MASTER_KEY` or `OCU_SALT` in version control or logs. Use environment variables or secure vault managers.
 
 > [!NOTE]
-> For more technical details, refer to the [Architecture Reference](./ARCHITECTURE.md) and [Developer Guide](./DEVELOPER_GUIDE.md).
+> For more technical details, refer to the [Architecture Reference](./ARCHITECTURE.md) and [Developer Guide](../guides/DEVELOPER_GUIDE.md).

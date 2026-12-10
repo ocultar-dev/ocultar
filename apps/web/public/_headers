@@ -1,0 +1,3 @@
+# Raw markdown behind the /docs pages: the rendered pages are canonical.
+/content/*
+  X-Robots-Tag: noindex
