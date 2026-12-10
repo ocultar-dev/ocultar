@@ -1,7 +1,5 @@
 # MCP License Fix + Entity Registry & Sombra Query Tools Implementation Plan
 
-> **Note (2026-11-30):** Ocultar no longer offers a commercial license and `COMMERCIAL_LICENSE.md` has been removed. Ocultar is licensed AGPLv3 only. Commercial-license wording below is historical; do not reuse it.
-
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Correct the license metadata across all three MCP extensions (Apache-2.0 → AGPLv3, matching the rest of the repo since 2026-06-28) and add two new capabilities — Entity Registry tools (Claude + Mistral only) and a `sombra_query` tool (all three) — bumping each package to `0.3.0`.
@@ -12,7 +10,7 @@
 
 ## Global Constraints
 
-- License identifier is **`AGPL-3.0-only`**, not `AGPL-3.0-or-later` — confirmed by inspecting `LICENSE` and `COMMERCIAL_LICENSE.md`: neither contains an "or (at your option) any later version" grant specific to this project (the phrase that does appear in `LICENSE:638` is boilerplate instructional text for *how to apply* the license, not a statement that Ocultar chose that option). The PyPI trove classifier is `License :: OSI Approved :: GNU Affero General Public License v3` (no "+"/"or later" variant).
+- License identifier is **`AGPL-3.0-only`**, not `AGPL-3.0-or-later` — confirmed by inspecting `LICENSE`: it does not contain an "or (at your option) any later version" grant specific to this project (the phrase that does appear in `LICENSE:638` is boilerplate instructional text for *how to apply* the license, not a statement that Ocultar chose that option). The PyPI trove classifier is `License :: OSI Approved :: GNU Affero General Public License v3` (no "+"/"or later" variant).
 - Every touched package's version goes `0.2.0` → `0.3.0`. This includes the version string embedded in `manifest.json`'s `mcp_config.args` (e.g. `"ocultar-claude-mcp@0.2.0"` → `"ocultar-claude-mcp@0.3.0"`) — easy to miss since it's a second occurrence of the version number in the same file.
 - Entity Registry tools (`register_entity`, `list_entities`, `seed_entities`) are added to **Claude and Mistral only**, never Goose — matching Goose's own existing, deliberate exclusion of `reveal_tokens` ("auditor-only, not suitable for automated agent workflows" — same `OCULTAR_AUDITOR_TOKEN` gate applies here).
 - `sombra_query` is added to **all three** extensions.
