@@ -18,21 +18,9 @@ export function getCanonicalUrl(pathname) {
 export function getRouteMeta(pathname) {
   const normalized = normalizePath(pathname);
   const direct = ROUTES.find((r) => r.path === normalized);
-  if (direct) return direct;
-
-  // Fallback for unknown /docs/* paths
-  if (normalized.startsWith("/docs/")) {
-    const slug = normalized.replace("/docs/", "").split("/").pop() || "Documentation";
-    const label = slug.replace(/[_-]+/g, " ");
-    return {
-      path: normalized,
-      title: `${label} — OCULTAR Docs`,
-      description: `OCULTAR technical documentation for ${label}.`,
-      ogType: "article",
-    };
-  }
-
-  return null;
+  // Unknown paths (including unknown /docs/* slugs) have no metadata: they
+  // render NotFound, which is noindex and served with a real 404 status.
+  return direct ?? null;
 }
 
 export function buildSoftwareApplicationJsonLd() {
