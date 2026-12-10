@@ -1,7 +1,5 @@
 # MCP Extensions: License Correction + Entity Registry & Sombra Query Tools
 
-> **Note (2026-11-30):** Ocultar no longer offers a commercial license and `COMMERCIAL_LICENSE.md` has been removed. Ocultar is licensed AGPLv3 only. Commercial-license wording below is historical; do not reuse it.
-
 **Date:** 2026-08-16
 **Status:** Approved
 
@@ -12,7 +10,7 @@ Two unrelated gaps surfaced while auditing the three MCP extension packages
 the current state of `ocultar-dev/ocultar`:
 
 1. **Stale license metadata.** The whole repo relicensed from Apache 2.0 to
-   AGPLv3 (with a commercial-license option, see `COMMERCIAL_LICENSE.md`) on
+   AGPLv3 on
    2026-06-28 (`c97f03a`). All three extensions still declare `Apache-2.0` in
    `pyproject.toml`, `manifest.json`/`extension.yaml`, and their README
    footers — two days *before* the relicense, they were last bumped to
@@ -55,7 +53,7 @@ the current state of `ocultar-dev/ocultar`:
   `AGPLv3 — see [LICENSE](../../LICENSE).`
   `extensions/goose/README.md` has no license footer today — add one in the
   same form for consistency with the other two.
-- No change to `LICENSE` or `COMMERCIAL_LICENSE.md` themselves — those are
+- No change to `LICENSE` itself — it is
   already correct at the repo root; this is purely propagating the existing,
   already-decided repo license into the three package manifests.
 
@@ -147,7 +145,7 @@ the two new tools.
 
 - File upload support for `sombra_query` — a real feature, deliberately
   deferred; prompt-only mode is fully functional on its own.
-- Any change to `LICENSE` or `COMMERCIAL_LICENSE.md` content — already
+- Any change to `LICENSE` content — already
   correct, this only propagates the existing decision into package metadata.
 - Any change to Sombra's or the Refinery's Go-side handlers — both already
   expose everything these tools need; this is client-side wiring only.
