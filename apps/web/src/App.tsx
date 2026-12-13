@@ -7,7 +7,6 @@ import Index from "./pages/Index.tsx";
 import Solutions from "./pages/Solutions.tsx";
 import DocsRoute from "./pages/Docs.tsx";
 import Calculator from "./pages/Calculator.tsx";
-import RiskAssessment from "./pages/RiskAssessment.tsx";
 import Privacy from "./pages/Privacy.tsx";
 import About from "./pages/About.tsx";
 import VsPresidio from "./pages/VsPresidio.tsx";
@@ -23,7 +22,6 @@ export const AppRoutes = () => (
     <Route path="/solutions" element={<Solutions />} />
     <Route path="/docs/*" element={<DocsRoute />} />
     <Route path="/calculator" element={<Calculator />} />
-    <Route path="/risk-assessment" element={<RiskAssessment />} />
     <Route path="/privacy" element={<Privacy />} />
     <Route path="/about" element={<About />} />
     <Route path="/vs-microsoft-presidio" element={<VsPresidio />} />
