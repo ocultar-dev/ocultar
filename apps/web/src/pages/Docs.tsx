@@ -1,84 +1,51 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState, type ComponentPropsWithoutRef } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { useSeo } from "@/hooks/useSeo";
+import { DOC_SECTIONS, KNOWN_DOC_PATHS, normalizeDocPath, resolveDocHref } from "@/lib/docs";
+import { DocContentContext, readEmbeddedDoc } from "@/lib/docContent";
+import NotFound from "./NotFound.tsx";
 
-const SECTIONS = [
-  {
-    label: "Guides",
-    items: [
-      { label: "Setup Guide", path: "guides/SETUP_GUIDE" },
-      { label: "French Finance Quickstart", path: "guides/FRENCH_FINANCE_QUICKSTART" },
-      { label: "Developer Guide", path: "guides/DEVELOPER_GUIDE" },
-      { label: "Enterprise Setup", path: "guides/ENTERPRISE_SETUP_GUIDE" },
-      { label: "MCP Extensions", path: "guides/MCP_EXTENSIONS" },
-      { label: "Connectors", path: "guides/CONNECTORS_GUIDE" },
-      { label: "Refinery Proxy", path: "guides/refinery_proxy_setup" },
-      { label: "Sombra Guide", path: "guides/SOMBRA_GUIDE" },
-      { label: "Testing Guide", path: "guides/TESTING_GUIDE" },
-      { label: "Release Guide", path: "guides/RELEASE_GUIDE" },
-    ],
-  },
-  {
-    label: "API",
-    items: [
-      { label: "API Reference", path: "api/API_REFERENCE" },
-    ],
-  },
-  {
-    label: "Reference",
-    items: [
-      { label: "Architecture", path: "reference/ARCHITECTURE" },
-      { label: "PII Detection", path: "reference/PII_DETECTION" },
-      { label: "FAQ", path: "reference/FAQ" },
-      { label: "Product Context", path: "reference/PRODUCT_CONTEXT" },
-      { label: "EU Sovereign Pack", path: "reference/EU_SOVEREIGN_PACK_V1" },
-      { label: "Onboarding Guide", path: "reference/ONBOARDING_GUIDE" },
-    ],
-  },
-  {
-    label: "Compliance & Security",
-    items: [
-      { label: "GDPR / Privacy by Design", path: "compliance/GDPR_PRIVACY_BY_DESIGN" },
-      { label: "GDPR — French Finance (DPO)", path: "compliance/GDPR_FRENCH_FINANCE" },
-      { label: "Security Model", path: "security/SECURITY_MODEL" },
-    ],
-  },
-  {
-    label: "Blog",
-    items: [
-      { label: "OCULTAR is fully open source now", path: "blog/going-fully-open-source" },
-      { label: "Zero-Egress Supply Chain", path: "blog/zero-egress-supply-chain" },
-    ],
-  },
-];
+interface DocState {
+  path: string;
+  content: string | null;
+  error: boolean;
+}
 
-const DEFAULT_DOC = "guides/SETUP_GUIDE";
+/** Routes /docs/* : the docs index, a known doc, or a real 404 for anything else. */
+export default function DocsRoute() {
+  const { "*": splat } = useParams();
+  const docPath = normalizeDocPath(splat);
+  if (docPath && !KNOWN_DOC_PATHS.has(docPath)) return <NotFound />;
+  return <Docs docPath={docPath} />;
+}
 
-export default function Docs() {
-  const { "*": docPath } = useParams();
+function Docs({ docPath }: { docPath: string }) {
   const navigate = useNavigate();
-  const activePath = docPath || DEFAULT_DOC;
-  const cleanDocPath = activePath.replace(/\.md$/, "");
-  useSeo({ path: docPath ? `/docs/${cleanDocPath}` : "/docs" });
+  useSeo({ path: docPath ? `/docs/${docPath}` : "/docs" });
 
-  const [content, setContent] = useState<string | null>(null);
-  const [error, setError] = useState(false);
+  const prerendered = useContext(DocContentContext);
+  const [doc, setDoc] = useState<DocState>(() => ({
+    path: docPath,
+    content:
+      prerendered?.path === docPath ? prerendered.markdown : readEmbeddedDoc(docPath),
+    error: false,
+  }));
+  const current: DocState =
+    doc.path === docPath ? doc : { path: docPath, content: null, error: false };
+  const hasContent = current.content !== null;
 
   useEffect(() => {
-    setContent(null);
-    setError(false);
+    if (!docPath || hasContent) return;
+    let cancelled = false;
+    setDoc({ path: docPath, content: null, error: false });
 
-    // Normalize: strip trailing .md for matching/routing, re-add for fetching
-    const cleanPath = activePath.replace(/\.md$/, "");
-    const fetchPath = `${cleanPath}.md`;
-
-    fetch(`/content/${fetchPath}`)
+    fetch(`/content/${docPath}.md`)
       .then((r) => {
-        // Guard against SPA fallback (serving index.html instead of the asset)
+        // Guard against an HTML error page being served instead of the asset
         const contentType = r.headers.get("content-type");
         if (contentType && contentType.includes("text/html")) {
           throw new Error("Resource not found (Server returned HTML instead of Markdown)");
@@ -86,9 +53,38 @@ export default function Docs() {
         if (!r.ok) throw new Error("not found");
         return r.text();
       })
-      .then(setContent)
-      .catch(() => setError(true));
-  }, [activePath]);
+      .then((text) => {
+        if (!cancelled) setDoc({ path: docPath, content: text, error: false });
+      })
+      .catch(() => {
+        if (!cancelled) setDoc({ path: docPath, content: null, error: true });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [docPath, hasContent]);
+
+  const DocLink = ({
+    href,
+    children,
+    node: _node, // react-markdown passes the AST node; keep it off the DOM element
+    ...props
+  }: ComponentPropsWithoutRef<"a"> & { node?: unknown }) => {
+    const to = resolveDocHref(href, docPath);
+    if (to) {
+      return (
+        <Link to={to} {...props}>
+          {children}
+        </Link>
+      );
+    }
+    return (
+      <a href={href} {...props}>
+        {children}
+      </a>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
@@ -96,7 +92,7 @@ export default function Docs() {
       <div className="flex flex-1 pt-16">
         {/* Sidebar */}
         <aside className="hidden md:flex flex-col w-60 shrink-0 border-r border-border px-4 py-8 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
-          {SECTIONS.map((section) => (
+          {DOC_SECTIONS.map((section) => (
             <div key={section.label} className="mb-6">
               <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground mb-2">
                 {section.label}
@@ -107,7 +103,7 @@ export default function Docs() {
                     <Link
                       to={`/docs/${item.path}`}
                       className={`block rounded px-2 py-1 text-[13px] transition-colors ${
-                        activePath.replace(/\.md$/, "") === item.path
+                        docPath === item.path
                           ? "bg-primary/10 text-primary font-medium"
                           : "text-muted-foreground hover:text-foreground hover:bg-surface"
                       }`}
@@ -127,10 +123,11 @@ export default function Docs() {
           <div className="md:hidden mb-6">
             <select
               className="w-full rounded border border-border bg-background text-foreground text-sm px-3 py-2"
-              value={activePath.replace(/\.md$/, "")}
-              onChange={(e) => navigate(`/docs/${e.target.value}`)}
+              value={docPath}
+              onChange={(e) => navigate(e.target.value ? `/docs/${e.target.value}` : "/docs")}
             >
-              {SECTIONS.map((section) =>
+              <option value="">Documentation home</option>
+              {DOC_SECTIONS.map((section) =>
                 section.items.map((item) => (
                   <option key={item.path} value={item.path}>
                     {section.label} — {item.label}
@@ -140,20 +137,63 @@ export default function Docs() {
             </select>
           </div>
 
-          {error && (
-            <p className="text-destructive">Could not load document.</p>
-          )}
-          {!content && !error && (
-            <p className="text-muted-foreground text-sm">Loading…</p>
-          )}
-          {content && (
-            <article className="prose prose-invert max-w-none prose-headings:font-mono prose-code:text-primary prose-pre:bg-surface prose-pre:border prose-pre:border-border">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
-            </article>
+          {!docPath ? (
+            <DocsIndex />
+          ) : (
+            <>
+              {current.error && <p className="text-destructive">Could not load document.</p>}
+              {!current.content && !current.error && (
+                <p className="text-muted-foreground text-sm">Loading…</p>
+              )}
+              {current.content && (
+                <article className="prose prose-invert max-w-none prose-headings:font-mono prose-code:text-primary prose-pre:bg-surface prose-pre:border prose-pre:border-border">
+                  <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ a: DocLink }}>
+                    {current.content}
+                  </ReactMarkdown>
+                </article>
+              )}
+            </>
           )}
         </main>
       </div>
       <SiteFooter />
+    </div>
+  );
+}
+
+function DocsIndex() {
+  return (
+    <div>
+      <h1 className="font-mono text-3xl font-bold mb-3">Documentation</h1>
+      <p className="text-muted-foreground mb-10 max-w-2xl">
+        Setup guides, API reference, architecture, and compliance mappings for OCULTAR, the
+        open-source, zero-egress PII redaction proxy. New here? Start with the{" "}
+        <Link to="/docs/guides/SETUP_GUIDE" className="text-primary underline hover:text-primary/90">
+          Setup Guide
+        </Link>
+        .
+      </p>
+      <div className="grid gap-8 sm:grid-cols-2">
+        {DOC_SECTIONS.map((section) => (
+          <section key={section.label}>
+            <h2 className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">
+              {section.label}
+            </h2>
+            <ul className="space-y-1.5">
+              {section.items.map((item) => (
+                <li key={item.path}>
+                  <Link
+                    to={`/docs/${item.path}`}
+                    className="text-foreground hover:text-primary transition-colors"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

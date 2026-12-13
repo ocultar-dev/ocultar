@@ -276,6 +276,24 @@ export const ROUTES_CONFIG = {
       changefreq: "monthly",
     },
     {
+      path: "/docs/guides/VAULT_GUIDE",
+      title: "Vault Storage Guide — OCULTAR Docs",
+      description:
+        "How OCULTAR's encrypted token vault stores PII ciphertext, and how to configure its DuckDB and PostgreSQL backends.",
+      ogType: "article",
+      priority: "0.6",
+      changefreq: "monthly",
+    },
+    {
+      path: "/docs/guides/ENTITY_REGISTRY_GUIDE",
+      title: "Entity Registry Guide — OCULTAR Docs",
+      description:
+        "Map name variants of known people and organizations to one persistent token across files, prompts, and sessions.",
+      ogType: "article",
+      priority: "0.6",
+      changefreq: "monthly",
+    },
+    {
       path: "/docs/guides/TESTING_GUIDE",
       title: "Testing Guide — OCULTAR Docs",
       description:
