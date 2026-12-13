@@ -165,19 +165,6 @@ export const ROUTES_CONFIG = {
       ],
     },
     {
-      path: "/risk-assessment",
-      title: "AI PII Exposure Risk Assessment — OCULTAR",
-      description:
-        "Inspect sample payloads for identifiability, financial sensitivity, and GDPR/EU AI Act regulatory findings before sending data to external LLMs.",
-      ogType: "website",
-      priority: "0.7",
-      changefreq: "monthly",
-      breadcrumbs: [
-        { name: "Home", path: "/" },
-        { name: "Risk Assessment", path: "/risk-assessment" },
-      ],
-    },
-    {
       path: "/about",
       title: "About — OCULTAR",
       description:

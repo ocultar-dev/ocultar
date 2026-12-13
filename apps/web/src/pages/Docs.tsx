@@ -171,6 +171,13 @@ function DocsIndex() {
         <Link to="/docs/guides/SETUP_GUIDE" className="text-primary underline hover:text-primary/90">
           Setup Guide
         </Link>
+        . Questions? Ask in{" "}
+        <a
+          href="https://github.com/ocultar-dev/ocultar/discussions"
+          className="text-primary underline hover:text-primary/90"
+        >
+          GitHub Discussions
+        </a>
         .
       </p>
       <div className="grid gap-8 sm:grid-cols-2">

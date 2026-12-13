@@ -27,6 +27,7 @@ const COLS = [
     links: [
       { label: "About", href: "/about" },
       { label: "GitHub", href: "https://github.com/ocultar-dev/ocultar" },
+      { label: "Ask a question", href: "https://github.com/ocultar-dev/ocultar/discussions" },
       { label: "Security", href: "https://github.com/ocultar-dev/ocultar/blob/main/SECURITY.md" },
       { label: "Contact", href: "mailto:edu@ocultar.dev" },
       { label: "Privacy", href: "/privacy" },
