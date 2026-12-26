@@ -40,7 +40,7 @@ to go from zero to a merged pull request.
 | Go | 1.22 | CGO must be enabled — DuckDB and libphonenumber require a C compiler |
 | GCC / Clang | any recent | Linux: `sudo apt install build-essential`; macOS: Xcode CLI tools |
 | Docker | 20+ | Optional — required only for running the full stack via `docker compose` |
-| Node.js | 18+ | Required only for `apps/dashboard` development |
+| Node.js | 18+ | Required only for `apps/web` development |
 
 **Clone and verify:**
 
@@ -137,7 +137,7 @@ docs(readme): fix Go version badge
 chore(ci): pin setup-go to commit SHA
 ```
 
-**Common scopes:** `refinery`, `vault`, `sombra`, `slm-engine`, `proxy`, `pii`, `dashboard`, `ci`, `docs`.
+**Common scopes:** `refinery`, `vault`, `sombra`, `slm-engine`, `proxy`, `pii`, `web`, `ci`, `docs`.
 
 Keep the subject line under 72 characters. Use the body for the *why*, not the *what*.
 

@@ -22,8 +22,8 @@ Ocultar aligns with major frameworks like **GDPR**, **HIPAA**, **SOC 2 Type II**
 ### What is the Live Refinery?
 The **Live Refinery** is the core processing refinery. It identifies and redacts sensitive data using a tiered approach, ranging from high-speed dictionary lookups to deep-scan AI analysis using local Small Language Models (SLMs).
 
-### In Tier 1, where can a client modify a regex, and should this be in the Dashboard?
-Clients modify regex rules via the `config.yaml` file. Much like the dictionaries, we intend to move this into a "no-code" section of the Dashboard to allow for dynamic updates without restarting the service.
+### In Tier 1, where can a client modify a regex?
+Clients modify regex rules in `configs/config.yaml`, or while the refinery is running through `POST /api/config/regex`, which saves the change to the same file. The API requires the `OCU_AUDITOR_TOKEN`.
 
 ### In Tier 2, which SLM (Small Language Model) is being used?
 We primarily utilize Qwen-1.5B or Phi-3-mini, quantized to GGUF format (~1.2 GB). These are chosen for their high performance-to-size ratio, allowing them to run on standard enterprise hardware without a massive GPU.
@@ -71,15 +71,11 @@ The Proxy is a transparent reverse proxy that sits between the client applicatio
 ### What is the difference between the OCULTAR Proxy and the Sombra Gateway?
 Both perform end-to-end interception and redaction (Intercept → Redact → Forward → Rehydrate). The **OCULTAR Proxy** is a transparent reverse proxy hardcoded to a single upstream provider, using the full Tier 0–2 detection pipeline including the local AI NER sidecar. **Sombra** is an intelligent gateway that routes to multiple providers dynamically, adds file/API connectors, and orchestrates multi-model workflows.
 
-### What is the Dashboard?
-The **Dashboard** is a browser-based UI for monitoring and management. It provides:
-- Real-time visualization of data refinement.
-- **Risk Matrix**: Mapping leaks to regulatory categories.
-- **ROI Analytics**: Quantifying financial savings and fine-avoidance.
-- Identity Vault management and audit log review.
+### Is there a dashboard?
+No. OCULTAR is API-only and does not include a browser dashboard. Use the refinery API (`--serve <port>`) for redaction, configuration and compliance evidence, and the proxy's Prometheus metrics (`:8081/metrics`) for monitoring in a tool such as Grafana.
 
 ### Is there a UI to manage dictionaries and connectors?
-Yes. The Dashboard includes a **Shield Manager** interface. This allows security officers to manage dictionaries and regex patterns directly via the UI without touching configuration files. Modifications are hot-reloaded and persisted to `configs/config.yaml`.
+No. Manage dictionaries and regex patterns in `configs/`, or through the `/api/config/dictionary` and `/api/config/regex` endpoints. Both require the `OCU_AUDITOR_TOKEN`.
 
 ### What is the Identity Vault?
 The **Identity Vault** is a local, encrypted database (DuckDB or PostgreSQL) that stores the mapping between original PII and its corresponding tokens. It allows the system to "re-hydrate" (restore) original values in the AI's response for the end-user, without ever exposing them to the AI provider.

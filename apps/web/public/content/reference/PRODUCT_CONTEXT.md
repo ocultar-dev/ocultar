@@ -27,7 +27,7 @@ OCULTAR is an open-source **Global Data Refinery**. Its mission is to enable saf
 
 ## 4. Target Users
 
-- **CISO & Compliance Officers**: Monitor the Risk Matrix and ensure data privacy standards are met.
+- **CISO & Compliance Officers**: Review audit logs and compliance evidence, and ensure data privacy standards are met.
 - **IT / DevOps**: Deploy and maintain the OCULTAR/Sombra infrastructure.
 - **App Developers**: Seamlessly integrate applications with safe AI via the Sombra Gateway.
 - **Security Teams**: Validate detection coverage and audit redaction events.
