@@ -13,7 +13,7 @@ Before diving deep, check these three points:
 
 ## 🚩 Common Issues
 
-### 1. Dashboard is Blank / "Connection Refused"
+### 1. "Connection Refused"
 - **Cause**: Sombra hasn't finished booting or the local AI model is still downloading.
 - **Fix**: Wait 60 seconds. Check Sombra logs for "Sombra Gateway running on...".
 
@@ -21,7 +21,7 @@ Before diving deep, check these three points:
 - **Cause**: The Vault is likely full or the disk is read-only.
 - **Fix**: Check `OCU_VAULT_PATH` permissions and available disk space. If using DuckDB, ensure no other process is locking the file.
 
-### 3. "Deep AI Scrub" is disabled in the Dashboard
+### 3. Tier 2 AI NER is not running (`/api/health` shows `slm` as `offline`)
 - **Cause**: The `slm-engine` is not reachable.
 - **Fix**: Verify `SLM_SIDECAR_URL` is correct. Check if the AI container is running: `docker ps | grep slm-engine`.
 

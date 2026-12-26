@@ -124,12 +124,9 @@ Expected output:
 
 | Port | Service | Purpose |
 |---|---|---|
-| `${OCU_PROXY_PORT:-8081}` (host) | `ocultar-proxy` | Transparent PII proxy — point your app here |
-| `9090` (host) | `ocultar-proxy` | Prometheus metrics |
+| `${OCU_PROXY_PORT:-8081}` (host) | `ocultar-proxy` | Transparent PII proxy — point your app here. Prometheus metrics are at `/metrics` |
 | `8086` (`--profile ai` only) | `privacy-filter` | Tier 2 AI NER sidecar (piiranha) |
 | `8080` (`--profile qwen` only) | `llama-qwen` | Tier 2 AI NER sidecar (local Qwen1.5-1.8B) |
-
-> The Dashboard (`/index.html`) is part of the **standalone binary** deployment, not the proxy stack. See [`ENTERPRISE_SETUP_GUIDE.md`](./ENTERPRISE_SETUP_GUIDE.md) for the full feature walkthrough.
 
 ---
 

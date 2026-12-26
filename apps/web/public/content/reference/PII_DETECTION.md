@@ -20,7 +20,7 @@ The Refinery operates on a multi-tier defense-in-depth model:
 | **Tier 2** | AI Semantic Scan | Contextual NER via a pluggable Python sidecar. Default model: `openai/privacy-filter` (bidirectional token classifier, Apache 2.0). `piiranha-v1` is supported as a multilingual alternative for mixed-language corpora. Activated via `SLM_ADAPTER=privacy-filter` and `--profile ai` in Docker Compose (`TIER2_ENGINE` is a deprecated alias). | `"ai-ner"` |
 | **Tier 3** | Structural Heuristics | Context-aware proximity rules and entity expansion (professional titles, possessives, conjunction linkage). | `"structural"` |
 
-The `method` tag appears in each `DetectionResult.method` field returned by `/api/refine` and displayed in the **Detection Attribution** panel of the dashboard. It tells you exactly which pipeline tier caught each entity.
+The `method` tag appears in each `DetectionResult.method` field returned by `/api/refine`. It tells you exactly which pipeline tier caught each entity.
 
 ## 2. PII Type Glossary & Compliance Mapping
 
@@ -68,7 +68,7 @@ The `method` tag appears in each `DetectionResult.method` field returned by `/ap
 
 ## 3. Canonical InfoType Mapping (Google Cloud DLP)
 
-For enterprise compliance parity, OCULTAR internal types are mapped to **Google Cloud InfoTypes**. This registry is visible in the Operational Dashboard and available via `/api/config/mapping`.
+For enterprise compliance parity, OCULTAR internal types are mapped to **Google Cloud InfoTypes**. This registry is available via `/api/config/mapping`.
 
 | Ocultar ID | Google InfoType Equivalent |
 |---|---|

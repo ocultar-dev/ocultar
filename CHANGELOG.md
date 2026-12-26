@@ -10,11 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - **Commercial license references**: deleted `COMMERCIAL_LICENSE.md` and every mention of a commercial or dual license (README badge and License FAQ, ROADMAP, website, `llms.txt`, MCP READMEs). Ocultar is licensed AGPLv3 only; there is no commercial license or paid tier.
 - **Website ROI calculator**: removed the €24,900/year "OCULTAR Enterprise" license line; Ocultar's cost is now shown as local compute only.
+- **Dashboard instructions**: the guides described a browser dashboard that is not part of this repository. They now cover the refinery API and CLI instead.
+- **Unused `configs/automation_commands.json`**: nothing in this repository read it.
 
 ### Changed
 - **MCP extensions 0.3.2**: `ocultar-claude-mcp`, `ocultar-goose-mcp` and `ocultar-mistral-mcp` re-released so their PyPI pages no longer mention a commercial license. No code changes.
 
 ### Fixed
+- **Proxy Docker image did not build**: `docker compose up --build` failed on a fresh clone because `apps/proxy/Dockerfile` copied a dashboard that is not in the repository, and did not copy the `pkg/gateway` module the proxy needs. The container also could not open its vault, because `/data` was not writable by its non-root user.
+- **Setup guide metrics address**: the proxy serves Prometheus metrics on port `8081`, not `9090`.
+- **CI/CD gate example always passed**: the setup guide claimed `--dry-run` exits non-zero when PII is found. It exits `0`, so the example now checks the reported count.
 - **MCP extensions crash on install (0.3.1)**: `ocultar-claude-mcp`, `ocultar-goose-mcp` and `ocultar-mistral-mcp` 0.3.0 declared `mcp>=1.0.0` with no upper bound, so a fresh `pip install` pulled `mcp` 2.x and the servers crashed on startup (`AttributeError: 'Server' object has no attribute 'list_tools'`). 0.3.1 pins `mcp>=1.0.0,<2.0.0`.
 - **MCP README quickstarts**: the Docker command now exports `OCU_AUDITOR_TOKEN` so it can be reused as `OCULTAR_AUDITOR_TOKEN` (previously generated inline and lost, making `reveal_tokens` unusable), and points at the Refinery on port `4141` rather than `docker compose up` (which starts `apps/proxy` on `8081`). Audit-log wording now matches the Refinery's plain-JSON `BasicFileLogger`.
 
