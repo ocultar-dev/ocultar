@@ -192,7 +192,7 @@ func main() {
 	showVersionShort := flag.Bool("v", false, "Print the OCULTAR refinery version and exit (alias)")
 	dryRun := flag.Bool("dry-run", false, "Scan for PII without writing to vault; output JSON report")
 	report := flag.Bool("report", false, "Produce redacted output AND append a JSON PII report to stderr")
-	serve := flag.String("serve", "", "Start local HTTP dashboard on given PORT (e.g. '8080')")
+	serve := flag.String("serve", "", "Start the local HTTP API server on the given PORT (e.g. '4141')")
 	complianceReport := flag.String("compliance-report", "", "Generate HTML compliance report from the given audit log file")
 	complianceOutput := flag.String("report-out", "report.html", "Output path for the HTML compliance report")
 	reconPath := flag.String("recon", "", "Run the Data Recon Crawler on a local directory")
@@ -421,7 +421,7 @@ func printReport(eng *refinery.Refinery, filesScanned int) {
 }
 
 
-// startServer initializes and starts the local HTTP dashboard and API
+// startServer initializes and starts the local HTTP API
 // endpoints, delegating route handling to the internal/handlers package.
 func startServer(eng *refinery.Refinery, servePort string) {
 	h := handlers.New(eng, VERSION, startTime)

@@ -38,7 +38,7 @@ ocultar/
 │
 ├── services/
 │   ├── refinery/                        ← core detection/redaction engine (module: github.com/ocultar-dev/ocultar)
-│   │   ├── cmd/main/       main.go      ← Refinery CLI + `--serve` HTTP/dashboard server
+│   │   ├── cmd/main/       main.go      ← Refinery CLI + `--serve` HTTP API server
 │   │   ├── cmd/riskreport/ main.go      ← standalone report generator
 │   │   ├── internal/handlers/           ← HTTP route registration
 │   │   └── pkg/

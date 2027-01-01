@@ -62,7 +62,7 @@ graph TD
         DDB[("DuckDB\nvault.db")]
         PG[("PostgreSQL\nexternal HA cluster")]
         SLM["Specialized SLM\n(Clinical / General)\nllama.cpp · privacy-filter\n:8085 (default)"]
-        Dashboard["Dashboard\nindex.html\n:3030"]
+        API["Refinery API\n--serve\n:4141"]
         AuditLog["Audit System\nservices/refinery/pkg/audit\nTamper-proof logs"]
         Connectors["Sombra Connectors\napps/sombra/pkg/connector"]
     end
@@ -83,7 +83,8 @@ graph TD
     Proxy -->|"sanitised payload"| Upstream
     Upstream -->|"response with tokens"| Proxy
     Proxy -->|"DecryptToken → rehydrate"| Vault_svc
-    Dashboard -->|"POST /api/refine"| Refinery
+    App -->|"POST /api/refine"| API
+    API --> Refinery
 
 ```
 
@@ -371,7 +372,7 @@ OCULTAR enforces fail-closed at every critical junction:
 
 | Mode | Scalable? | Notes |
 |---|---|---|
-| CLI / Dashboard | ✅ (per-process) | Each process uses its own `vault.db` — sharding by node. |
+| CLI / Refinery API | ✅ (per-process) | Each process uses its own `vault.db` — sharding by node. |
 | Proxy (DuckDB) | ❌ | Single-node only; multiple proxy instances would use separate vaults. |
 | Proxy (PostgreSQL) | ✅ | Multiple proxy instances can share a single PostgreSQL vault. Load-balance freely. |
 

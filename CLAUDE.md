@@ -175,7 +175,6 @@ Vault backends: **DuckDB** (default, zero-config) or **PostgreSQL** (HA deployme
 | `configs/config.yaml` | Detection thresholds, vault backend, enabled tiers |
 | `configs/protected_entities.json` | Named entities (VIPs, orgs) for Tier 0 dictionary matching |
 | `configs/names.json` | Zero-Config local name dictionary |
-| `configs/automation_commands.json` | Command definitions for the automation bridge |
 
 ### Entity Registry (Path 3)
 

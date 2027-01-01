@@ -67,7 +67,7 @@ type Refinery struct {
 | `DryRun` | When `true`, PII is detected and reported but no tokens are written to the vault. |
 | `Report` | When `true`, per-request PII hit metadata is accumulated for `GenerateReport`. |
 | `Serve` | Non-empty string when running in HTTP serve mode (e.g. `"9090"`). Activates hit tracking. |
-| `VaultCount` | Atomic counter of vault entries — shared with the dashboard for live metrics. |
+| `VaultCount` | Atomic counter of vault entries — used for live metrics. |
 | `AuditLogger` | SIEM audit logger. Defaults to `NoopAuditLogger` when `OCU_AUDIT_PRIVATE_KEY` is unset. |
 | `AIScanner` | Local SLM scanner for Tier 2 NER. Defaults to `NoopAIScanner` when `SLM_SIDECAR_URL` is unset. |
 
@@ -354,7 +354,7 @@ type Provider interface {
 |---|---|
 | `StoreToken(hash, token, encryptedPII string) (bool, error)` | Persists a PII mapping. Returns `(true, nil)` on new insertion, `(false, nil)` if the hash already exists (idempotent). |
 | `GetToken(hash string) (string, bool)` | Looks up the token for a given HMAC-SHA256 PII hash. Returns `("", false)` on miss. |
-| `CountAll() int64` | Returns the total number of vault entries. Used for dashboard live metrics. |
+| `CountAll() int64` | Returns the total number of vault entries. Used for live metrics. |
 | `Close() error` | Releases database connections. Always defer `Close()` after obtaining a provider. |
 | `RegisterEntity(entityType, canonicalName string, variants []string) (string, error)` | Creates or merges a canonical entity in `canonical_entities`. All variants are inserted into `entity_variants`. Returns the canonical token (e.g. `[PERSON_1]`). Idempotent — re-registering the same `canonicalName` merges new variants and returns the existing token. |
 | `LookupVariant(variantName string) (string, bool)` | Case-insensitive lookup of a name fragment against `entity_variants`. Returns the canonical token if found. Used by the refinery before the HMAC-SHA256 hash path. |
@@ -520,7 +520,7 @@ func NewHandler(eng *refinery.Refinery, v vault.Provider, masterKey []byte, targ
 
 ## 6. HTTP Endpoints
 
-The dashboard/API server (`--serve <port>`) exposes the following endpoints.
+The API server (`--serve <port>`) exposes the following endpoints.
 
 ### 6.1 `POST /api/refine`
 

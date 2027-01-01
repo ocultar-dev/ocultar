@@ -1,6 +1,6 @@
 # OCULTAR | Setup & Usage Guide
 
-This guide covers how to run OCULTAR locally, package it for a client, and use the dashboard.
+This guide covers how to run OCULTAR locally, package it for a client, and use the refinery API.
 
 ---
 
@@ -22,7 +22,7 @@ First build takes ~5 minutes (compiling Go + DuckDB/CGO). Every subsequent start
 |---------|-----|--------------|
 | `ocultar-proxy` | http://localhost:8081 | PII detection + redaction proxy |
 | `echo-upstream` | http://localhost:8082 | Mock AI API (reflects the request back) |
-| Prometheus metrics | http://localhost:9090/metrics | Live tier detection counts and per-tier latency (`ocultar_refinery_detections_total`, `ocultar_refinery_tier_duration_seconds`) |
+| Prometheus metrics | http://localhost:8081/metrics | Proxy and refinery metrics |
 
 **Test it:**
 
@@ -32,7 +32,7 @@ curl -s http://localhost:8081/v1/chat/completions \
   -d '{"model":"gpt-4o","messages":[{"role":"user","content":"My email is alice@example.com and SSN is 123-45-6789"}]}'
 ```
 
-The echo response shows `[EMAIL_...]` and `[SSN_...]` tokens — the originals never reached the upstream.
+The upstream receives `[EMAIL_...]` and `[SSN_...]` tokens instead of the originals. The proxy restores the real values in the response, so you see them in your terminal; the echoed `x-ocultar-redacted: true` header confirms the request was redacted.
 
 **Add AI-powered Tier 2 NER** (downloads ~500 MB model on first run):
 
@@ -63,7 +63,7 @@ Open a terminal in the `ocultar/` folder and run:
 ./tools/scripts/release.sh
 ```
 
-This builds `apps/proxy`, `services/refinery/cmd` (the `--serve` dashboard/API binary), `services/refinery/cmd/riskreport`, `apps/sombra`, and `apps/slm-engine`, copies `configs/*.yaml` and `.env.example`, and tars the result into `ocultar-release-v<date>.tar.gz` in the repo root.
+This builds `apps/proxy`, `services/refinery/cmd` (the `--serve` API binary), `services/refinery/cmd/riskreport`, `apps/sombra`, and `apps/slm-engine`, copies `configs/*.yaml` and `.env.example`, and tars the result into `ocultar-release-v<date>.tar.gz` in the repo root.
 
 Alternatively, GitHub Actions' `release.yml` builds cross-platform binaries automatically on any `v*.*.*` tag push and attaches them to the GitHub Release.
 
@@ -91,45 +91,35 @@ To run a downloaded binary directly instead:
 
 Extract the distribution archive and open the extracted folder in a terminal.
 
-### Step 2 — Set your keys and start the dashboard/API server
+### Step 2 — Set your keys and start the API server
 
 ```bash
 export OCU_MASTER_KEY="$(openssl rand -hex 32)"
 export OCU_SALT="$(openssl rand -hex 16)"
-./ocultar --serve 3030
+./ocultar --serve 4141
 ```
 
 > **First run note:** If Tier 2 AI NER is enabled, the sidecar pulls its model on first run — see the Tier 2 sections above. The `--serve` binary itself starts instantly.
 
-### Step 3 — Open the Dashboard
+### Step 3 — Check that it is running
 
-Once the server is running, open your web browser and go to:
+In a second terminal, run:
 
-👉 **http://localhost:3030/index.html**
+```bash
+curl -s http://localhost:4141/api/health
+```
 
-You should see the OCULTAR Live Dashboard with the input panel on the left.
+The reply should contain `"status":"healthy"`.
+
+> OCULTAR is API-only: it does not include a browser dashboard, so opening the server address in a browser shows a "not found" page.
 
 ---
 
-## Part 3: Using the Dashboard
-
-### The Interface
-
-| Area | What it does |
-|---|---|
-| **Sidebar** | Navigate between Live Refinery, Identity Vault (future), Audit Logs (future) |
-| **System Status** (bottom-left) | Shows Lead Shield (regex refinery) status and refinery version |
-| **Metrics Bar** | Live count of entities scrubbed, Privacy ROI, Vault reuse rate, Deep Scan health |
-
-### The Refinery Controls
-
-- **Lead Shield (Regex)** — Toggle for structural PII detection (emails, phones, IBANs, addresses, URLs).
-- **Deep AI Scrub (SLM)** — Toggle for contextual NER (names in prose, company names). Requires local AI to be running.
-- **Operational Controls** — Direct access to Regex Enforcement, Identity Dictionaries, and Risk Compliance data.
+## Part 3: Using the API
 
 ### Step-by-Step: Run a Test
 
-1. In the **Raw Input (Liability)** box on the left, paste any text containing personal data. Example:
+1. Save some text containing personal data as `sample.txt`:
 
    ```
    From: sarah.connor@cyberdyne.com
@@ -138,9 +128,13 @@ You should see the OCULTAR Live Dashboard with the input panel on the left.
    Regards, Sarah Connor
    ```
 
-2. Click **Execute Redaction**.
+2. Send it to the refinery:
 
-3. The **Clean Asset** panel on the right will instantly show redacted output:
+   ```bash
+   curl -s http://localhost:4141/api/refine --data-binary @sample.txt
+   ```
+
+3. The `refined` field of the reply holds the redacted text (your token IDs will differ):
 
    ```
    From: [EMAIL_a1b2c3d4e5f6a7b8]
@@ -149,32 +143,24 @@ You should see the OCULTAR Live Dashboard with the input panel on the left.
    Regards, [PERSON_5e4f3a2b6c7d8e90]
    ```
 
-4. The **Detection Attribution** panel appears below the output. For each entity found it shows:
+4. The `report.pii_hits` list explains each detection:
 
-   | Column | What it means |
-   |--------|--------------|
-   | Entity type | `EMAIL`, `PHONE`, `SSN`, `PERSON`, etc. |
-   | Tier · Method | Which pipeline tier caught it and how (e.g. `Tier 1 · Rule Engine`, `Tier 1.5 · Greeting Shield`, `Tier 2 · AI NER`) |
-   | `@offset` | Character position in the original text |
-   | Confidence | Detection certainty (100% for rule-based, lower for contextual) |
+   | Field | What it means |
+   |-------|--------------|
+   | `entity` | Entity type: `EMAIL`, `PHONE`, `SSN`, `PERSON`, etc. |
+   | `method` | What caught it, e.g. `regex`, `phone`, `dictionary`, `ai-ner` |
+   | `location` | Character position. For plain text, counted within its own line |
+   | `confidence` | Detection certainty (`1` is 100%) |
+   | `value_hash` | Keyed hash of the value, never the value itself |
 
-   Example output for the text above:
-
-   | Entity | Tier | Method | Location | Confidence |
-   |--------|------|--------|----------|------------|
-   | EMAIL | Tier 1 | Rule Engine | @6-30 | 100% |
-   | PHONE | Tier 1.1 | Phone Shield | @36-55 | 100% |
-   | IBAN | Tier 1 | Rule Engine · Validated | @62-84 | 100% |
-   | PERSON | Tier 1.5 | Greeting Shield | @94-106 | 100% |
-
-5. The **Secure Audit Trail** (right panel) shows the live Ed25519-signed log of vault events.
+See the [API Reference](../api/API_REFERENCE.md) for every endpoint.
 
 ### Testing with Large Files
 
-To process a large `.csv` or `.json` file directly through the refinery (bypassing the browser):
+To process a large `.csv` or `.json` file directly through the refinery:
 
 ```bash
-curl -F "file=@my_large_data.csv" http://localhost:8081/api/refine/file > cleaned_data.csv
+curl -F "file=@my_large_data.csv" http://localhost:4141/api/refine/file > cleaned_data.csv
 ```
 
 OCULTAR streams the cleaned output directly into `cleaned_data.csv`.
@@ -197,8 +183,8 @@ This safely stops all containers and frees resources.
 
 | Symptom | Fix |
 |---|---|
-| Browser shows nothing at `localhost:3030` | Confirm the `--serve 3030` process is still running and check its terminal output for a fatal startup error (e.g. missing `configs/protected_entities.json`). |
-| Dashboard loads but refinement fails | If Tier 2 AI NER is enabled, check the sidecar's logs (`docker compose logs privacy-filter` for the Docker path). |
+| Cannot connect to `localhost:4141` | Confirm the `--serve 4141` process is still running and check its terminal output for a fatal startup error (e.g. missing `configs/protected_entities.json`). |
+| Server is healthy but refinement fails | If Tier 2 AI NER is enabled, check the sidecar's logs (`docker compose logs privacy-filter` for the Docker path). |
 
 ### SharePoint Connector Environment Variables
 

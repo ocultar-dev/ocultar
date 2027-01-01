@@ -1,10 +1,3 @@
-FROM node:22-bookworm AS dashboard-builder
-WORKDIR /dashboard
-COPY apps/dashboard/package*.json ./
-RUN npm install
-COPY apps/dashboard/ ./
-RUN npm run build
-
 FROM golang:1.26-bookworm AS builder
 
 # Install build dependencies for DuckDB/CGO
@@ -16,6 +9,7 @@ WORKDIR /workspace
 COPY internal/pii/ /workspace/internal/pii/
 COPY services/refinery/ /workspace/services/refinery/
 COPY services/vault/ /workspace/services/vault/
+COPY pkg/gateway/ /workspace/pkg/gateway/
 
 # Copy proxy app
 COPY apps/proxy/ /workspace/apps/proxy/
@@ -36,12 +30,10 @@ COPY --from=builder /workspace/ocultar-proxy /app/ocultar-proxy
 # Copy config from refinery
 COPY --from=builder /workspace/services/refinery/configs/ /app/configs/
 
-# Copy dashboard assets
-COPY --from=dashboard-builder /dashboard/dist/ /app/dashboard/
-
 # Create a non-root user
 RUN useradd -m -u 1000 -U -s /bin/sh ocultar
-RUN chown -R ocultar:ocultar /app
+# /data holds the vault and audit log; a new named volume inherits this ownership
+RUN mkdir -p /data && chown -R ocultar:ocultar /app /data
 USER ocultar
 
 EXPOSE 8081

@@ -16,8 +16,8 @@ services:
       - vault-data:/data
       - ./configs/config.french-finance.yaml:/app/configs/config.yaml:ro
 
-  # New: standalone refinery server — exposes /api/refine, /api/compliance/evidence,
-  # and the operational dashboard on port 4141
+  # New: standalone refinery server — exposes /api/refine and
+  # /api/compliance/evidence on port 4141
   ocultar-refinery:
     build:
       context: .

@@ -7,14 +7,14 @@
 ## Table of Contents
 
 1. [Prerequisites](#1-prerequisites)
-2. [Deployment Mode A: Standalone Binary + Dashboard](#2-deployment-mode-a-standalone-binary--dashboard)
+2. [Deployment Mode A: Standalone Binary](#2-deployment-mode-a-standalone-binary)
 3. [Deployment Mode B: Docker Compose Proxy Stack](#3-deployment-mode-b-docker-compose-proxy-stack)
 4. [Configuration (`configs/config.yaml`)](#4-configuration-configsconfigyaml)
 5. [Policy-as-Code (Governance)](#5-policy-as-code-governance)
 6. [Dictionary Shield (`configs/protected_entities.json`)](#6-dictionary-shield-configsprotected_entitiesjson)
 7. [PostgreSQL HA Vault (Optional)](#7-postgresql-ha-vault-optional)
 8. [SIEM Audit Log](#8-siem-audit-log)
-9. [Compliance Dashboard](#9-compliance-dashboard)
+9. [Compliance Evidence](#9-compliance-evidence)
 10. [Key Rotation](#10-key-rotation)
 11. [Shutting Down](#11-shutting-down)
 12. [Troubleshooting](#12-troubleshooting)
@@ -34,9 +34,9 @@
 
 ---
 
-## 2. Deployment Mode A: Standalone Binary + Dashboard
+## 2. Deployment Mode A: Standalone Binary
 
-Use this mode to run the OCULTAR refinery locally with the browser dashboard — ideal for demos, pilots, and batch processing.
+Use this mode to run the OCULTAR refinery locally as an HTTP API or from the command line — ideal for demos, pilots, and batch processing.
 
 ### Step 1 — Prepare the environment
 
@@ -65,8 +65,8 @@ export OCU_SALT=<output of: openssl rand -hex 16>
 ```bash
 source .env
 
-# Start the dashboard on port 3030
-./ocultar --serve 3030
+# Start the API server on port 4141
+./ocultar --serve 4141
 ```
 
 Or for batch file processing from the CLI:
@@ -81,15 +81,14 @@ Or for batch file processing from the CLI:
 ./ocultar --report < my_data.json
 ```
 
-### Step 3 — Open the Dashboard
+### Step 3 — Verify the API
 
-Navigate to **http://localhost:3030/index.html**
+```bash
+curl -s http://localhost:4141/api/health
+curl -s http://localhost:4141/api/refine --data-binary 'Contact alice@example.com'
+```
 
-The dashboard shows:
-- **Extraction Breakdown** — entity counts by type
-- **Global Regulatory Risk Matrix** — GDPR/HIPAA/AI Act/NIS2 compliance status per dataset
-- **"Payload Successfully Anonymized"** banner when all PII is caught
-- **Live Vault Metrics** — entry count, vault reuse rate, SLM health
+The first reply should contain `"status":"healthy"`, the second a redacted `refined` text and a `report` of what was found. OCULTAR is API-only and does not include a browser dashboard.
 
 ---
 
@@ -181,21 +180,6 @@ curl -X POST http://localhost:8081/v1/chat/completions \
   -H "Ocultar-Target: https://other-llm.example.com" \
   -d '{"messages":[{"role":"user","content":"My name is Alice Martin."}]}'
 ```
-
-### Step 5 — Access the Dashboard (Optional)
-
-> **Note:** The visual Compliance Dashboard is **not** hosted by the Docker Compose proxy stack, because the proxy is designed to run headlessly. 
-
-If you want to view the visual dashboard while running your proxy cluster, simply open a new terminal window and run the standalone binary:
-
-```bash
-# Open a second terminal window
-cd ocultar
-source .env
-./ocultar --serve 3030
-```
-
-Then open your browser to **http://localhost:3030/index.html**.
 
 ---
 
@@ -411,33 +395,32 @@ Satisfies **GDPR Article 32(1)(d)** — logging of all processing events without
 
 ---
 
-## 9. Compliance Dashboard
+## 9. Compliance Evidence
 
-The compliance dashboard is available in **Deployment Mode A** (standalone binary) at:
+Compliance data is available from the API and the command line in **Deployment Mode A** (standalone binary).
 
-**http://localhost:3030/index.html**
+### Evidence Snapshot
 
-### Running an Audit
+```bash
+curl -s http://localhost:4141/api/compliance/evidence
+```
 
-1. Open the dashboard
-2. Paste or upload your data in the **Raw Input** panel
-3. Click **Execute Policy Audit**
+Returns the active policies, the enabled detection tiers, the vault entry count and the latest audit log entries as JSON. This endpoint has no authentication, so restrict access to it at the network level. See the [API Reference](../api/API_REFERENCE.md) for the fields.
 
-The dashboard renders:
-- **Extraction Breakdown**: PII entity counts by type (EMAIL, PERSON, HEALTH, CREDIT_CARD, etc.)
-- **Regulatory Risk Matrix**: Per-framework compliance status (GDPR, HIPAA, AI Act, BSI C5, NIS2, ISO 27001)
-- **Redacted Output**: The clean, token-substituted version of your data
-- **Vault Metrics**: Live count of unique PII entries, reuse rate, Deep Scan (SLM) health status
+### HTML Report from the Audit Log
+
+```bash
+./ocultar --compliance-report audit.log --report-out report.html
+```
 
 ### CLI Audit for CI/CD Gates
 
-```bash
-# Generate a JSON compliance report (non-zero exit if PII detected):
-./ocultar --dry-run < dataset.json
-echo "Exit code: $?"
+`--dry-run` scans without writing to the vault and prints a JSON report to stderr. It exits with code `0` even when PII is found, so test the count to fail a pipeline:
 
-# Or pipe to jq to extract the PII count:
-./ocultar --report < dataset.json 2>&1 | grep '"total_pii_count"'
+```bash
+# Fails (non-zero exit) if any PII is detected or no report is produced:
+./ocultar --dry-run < dataset.json 2>&1 >/dev/null \
+  | jq -es 'map(select(has("total_pii_count"))) | length > 0 and all(.total_pii_count == 0)'
 ```
 
 ---

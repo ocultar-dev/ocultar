@@ -18,7 +18,7 @@
 #
 # What runs:
 #   echo-upstream → lightweight mock API (port 8082)
-#   ocultar-proxy → privacy proxy, PII redaction (port 8081), metrics (port 9090)
+#   ocultar-proxy → privacy proxy, PII redaction (port 8081), metrics (port 8081, /metrics)
 #   privacy-filter [profile: ai]   → Tier 2 NER via piiranha sidecar (port 8086)
 #   llama-qwen    [profile: qwen]  → Tier 2 NER via local Qwen1.5-1.8B (port 8080)
 
