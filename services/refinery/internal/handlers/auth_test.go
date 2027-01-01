@@ -1,7 +1,7 @@
 package handlers
 
 // auth_test.go — unit tests for the OCU_AUDITOR_TOKEN Bearer auth gate shared
-// by the 8 admin/sensitive endpoints. Each test checks the same three cases
+// by the admin/sensitive endpoints. Each test checks the same three cases
 // the gate is responsible for: token unset (403), wrong token (401), and a
 // valid token reaching the handler's own logic (anything but 401/403).
 
@@ -199,4 +199,46 @@ func TestHandleEntitiesSeed_Auth(t *testing.T) {
 				t.Errorf("want 1 seeded entity with a [PERSON_*] token, got %+v", resp)
 			}
 		})
+}
+
+func TestHandleConfigSystem_Auth(t *testing.T) {
+	// The POST cases change process-wide limits; put them back afterwards.
+	prevConcurrency, prevQueue := config.Global.MaxConcurrency, config.Global.QueueSize
+	t.Cleanup(func() {
+		config.Global.MaxConcurrency, config.Global.QueueSize = prevConcurrency, prevQueue
+	})
+	config.Global.MaxConcurrency, config.Global.QueueSize = 10, 5
+
+	t.Run("rejected POST changes nothing", func(t *testing.T) {
+		t.Setenv("OCU_AUDITOR_TOKEN", "correct-token")
+		h := newTestHandler(t)
+		r := httptest.NewRequest(http.MethodPost, "/api/config/system", strings.NewReader(`{"max_concurrency":1,"queue_size":1}`))
+		w := httptest.NewRecorder()
+		h.HandleConfigSystem(w, r)
+		if w.Code != http.StatusUnauthorized {
+			t.Errorf("want 401 without a token, got %d", w.Code)
+		}
+		if config.Global.MaxConcurrency != 10 || config.Global.QueueSize != 5 {
+			t.Errorf("unauthenticated POST changed limits to %d/%d", config.Global.MaxConcurrency, config.Global.QueueSize)
+		}
+	})
+
+	fn := func(h *Handler) http.HandlerFunc { return h.HandleConfigSystem }
+	t.Run("GET", func(t *testing.T) {
+		checkAuthGate(t, http.MethodGet, "/api/config/system", nil, fn, func(t *testing.T, w *httptest.ResponseRecorder) {
+			if w.Code != http.StatusOK {
+				t.Errorf("want 200, got %d", w.Code)
+			}
+		})
+	})
+	t.Run("POST", func(t *testing.T) {
+		checkAuthGate(t, http.MethodPost, "/api/config/system", []byte(`{"max_concurrency":7,"queue_size":3}`), fn, func(t *testing.T, w *httptest.ResponseRecorder) {
+			if w.Code != http.StatusOK {
+				t.Errorf("want 200, got %d", w.Code)
+			}
+			if config.Global.MaxConcurrency != 7 || config.Global.QueueSize != 3 {
+				t.Errorf("want limits 7/3, got %d/%d", config.Global.MaxConcurrency, config.Global.QueueSize)
+			}
+		})
+	})
 }

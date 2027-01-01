@@ -621,7 +621,7 @@ curl -F "file=@my_data.csv" http://localhost:4141/api/refine/file > cleaned.csv
 
 ---
 
-> **Auth:** Sections 6.3–6.10 require `Authorization: Bearer <OCU_AUDITOR_TOKEN>`. They return `403` if `OCU_AUDITOR_TOKEN` is not configured on the server, and `401` if the header is missing or doesn't match. (6.11–6.12 are read-only and remain unauthenticated.)
+> **Auth:** Sections 6.3–6.10 and 6.12 require `Authorization: Bearer <OCU_AUDITOR_TOKEN>`. They return `403` if `OCU_AUDITOR_TOKEN` is not configured on the server, and `401` if the header is missing or doesn't match. (6.11 is read-only and remains unauthenticated.)
 
 ### 6.3 `POST /api/reveal`
 
@@ -688,9 +688,10 @@ Removes a category (and all its terms).
 
 Returns the **Canonical Entity Registry**: a complete mapping of all OCULTAR internal identifiers to Google Cloud DLP InfoTypes.
 
-### 6.12 `GET /api/config/system`
+### 6.12 `GET` / `POST /api/config/system`
 
-Returns system-level limits (`max_concurrency`, `queue_size`).
+`GET` returns system-level limits (`max_concurrency`, `queue_size`). `POST` updates them and persists to `config.yaml`.
+**Body**: `{"max_concurrency": 10, "queue_size": 5}`
 
 ---
 

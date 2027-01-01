@@ -121,8 +121,12 @@ func (h *Handler) HandleConfigDictionary(w http.ResponseWriter, r *http.Request)
 	}
 }
 
-// HandleConfigSystem manages system concurrency/queue limits (GET/POST). Open (no auditor-token gate, matches prior behavior).
+// HandleConfigSystem manages system concurrency/queue limits (GET/POST).
+// Auditor-token gated.
 func (h *Handler) HandleConfigSystem(w http.ResponseWriter, r *http.Request) {
+	if !requireAuditorToken(w, r) {
+		return
+	}
 	setStandardCORS(w, r)
 	switch r.Method {
 	case http.MethodPost:
