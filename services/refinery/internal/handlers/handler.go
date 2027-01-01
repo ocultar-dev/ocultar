@@ -67,7 +67,6 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/config/mapping", h.HandleConfigMapping)
 
 	mux.HandleFunc("/api/system/status", h.HandleSystemStatus)
-	mux.HandleFunc("/api/system/metrics", h.HandleSystemMetrics)
 	mux.HandleFunc("/api/health", h.HandleHealth)
 
 	mux.HandleFunc("/api/reveal", h.HandleReveal)

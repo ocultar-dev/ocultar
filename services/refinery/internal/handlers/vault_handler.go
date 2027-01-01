@@ -161,9 +161,7 @@ func (h *Handler) HandleVaultStats(w http.ResponseWriter, r *http.Request) {
 		backend = "duckdb"
 	}
 	json.NewEncoder(w).Encode(map[string]interface{}{
-		"total_tokens":    tokens,
-		"unique_entities": tokens, // In this architecture 1 token roughly maps to 1 entity
-		"vault_size":      tokens * 256,
-		"backend_type":    backend,
+		"total_tokens": tokens,
+		"backend_type": backend,
 	})
 }

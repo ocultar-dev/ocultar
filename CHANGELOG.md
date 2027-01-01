@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- **`/api/config/system` now requires `OCU_AUDITOR_TOKEN`**: anyone who could reach the refinery could read and change its concurrency and queue limits. It now uses the same Bearer auth as the other `/api/config` endpoints, except the read-only `/api/config/mapping`.
+- **Invented statistics removed**: `GET /api/system/metrics` returned hardcoded or made-up values and is gone. `GET /api/vault/stats` no longer returns `vault_size` and `unique_entities`, which were not measured.
+
 ### Removed
 - **Commercial license references**: deleted `COMMERCIAL_LICENSE.md` and every mention of a commercial or dual license (README badge and License FAQ, ROADMAP, website, `llms.txt`, MCP READMEs). Ocultar is licensed AGPLv3 only; there is no commercial license or paid tier.
 - **Website ROI calculator**: removed the €24,900/year "OCULTAR Enterprise" license line; Ocultar's cost is now shown as local compute only.
