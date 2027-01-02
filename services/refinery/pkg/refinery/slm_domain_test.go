@@ -86,10 +86,10 @@ func containsToken(s string) bool {
 
 func TestMacroCategoryIdentity(t *testing.T) {
 	scanner := &DomainMockScanner{Override: map[string][]string{
-		"IDENTITY": {"Trudi Penkler"},
+		"IDENTITY": {"Marta Sampleton"},
 	}}
 	eng := newTestEng(scanner)
-	res, err := eng.RefineString("Trudi Penkler attended the meeting", "tester", nil)
+	res, err := eng.RefineString("Marta Sampleton attended the meeting", "tester", nil)
 	if err != nil {
 		t.Fatalf("RefineString error: %v", err)
 	}
