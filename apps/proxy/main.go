@@ -24,7 +24,7 @@ import (
 	"golang.org/x/crypto/hkdf"
 )
 
-const VERSION = "1.1.0"
+const VERSION = "1.17.0"
 
 const defaultSalt = "ocultar-v112-kdf-salt-fixed-16"
 

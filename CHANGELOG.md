@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.17.0] - 2027-01-02
+
 ### Security
 - **A crafted or unlucky message could crash the server**: Tier 1.5 reused text positions after changing the text. With several greetings, signatures or names in one message it redacted the wrong words, left the real name visible, wrote a token inside another token, or went out of range. In a JSON array of five or more items that last case stopped the whole process, not only the request. Tier 0 had the same mistake and could break up an email address.
 - **Configured names were silently dropped**: a `dictionaries:` key in `configs/config.yaml` replaced the built-in, embedded `PROTECTED_ENTITY` (VULN-004) and `configs/names.json` dictionaries, although the log said they were loaded. Names listed only there were not redacted, in the refinery, the proxy and Sombra. `config.yaml` now adds to them, without duplicates. Startup logs one `dictionaries active` line after the merge, with counts only. Saving the configuration does not copy names from the other sources into `config.yaml`, and no longer removes `PROTECTED_ENTITY` terms that were listed there.
@@ -100,5 +102,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Shield Manager Dashboard**: React-based UI for live redaction testing and system monitoring.
 
 ---
+[1.17.0]: https://github.com/ocultar-dev/ocultar/releases/tag/v1.17.0
+[1.16.0]: https://github.com/ocultar-dev/ocultar/releases/tag/v1.16.0
 [1.15.0]: https://github.com/ocultar-dev/ocultar/releases/tag/v1.15.0
 [1.14.0]: https://github.com/ocultar-dev/ocultar/releases/tag/v1.14.0

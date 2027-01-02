@@ -4,7 +4,7 @@ Canonical site: https://ocultar.dev
 Repository: https://github.com/ocultar-dev/ocultar
 License: AGPLv3
 Core language: Go 1.26+ (MCP stdio shims in Python 3.10+)
-Current version: 1.16.0
+Current version: 1.17.0
 
 ## Summary
 

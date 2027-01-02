@@ -16,7 +16,7 @@ docker run --rm -p 127.0.0.1:4141:4141 \\
   ghcr.io/ocultar-dev/ocultar:latest -serve 4141`;
 
 const HEALTH_CHECK = `curl -s http://127.0.0.1:4141/api/health
-# {"slm":{"circuit":"closed","status":"online"},"status":"healthy","vault":{"status":"online"},"version":"1.16.0"}`;
+# {"slm":{"circuit":"closed","status":"online"},"status":"healthy","vault":{"status":"online"},"version":"1.17.0"}`;
 
 const INSTALL_MCP = `# Option A: install with pip (Python 3.10+)
 pip install ocultar-claude-mcp

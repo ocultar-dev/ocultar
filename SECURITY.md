@@ -2,11 +2,12 @@
 
 ## Supported Versions
 
-We currently provide security updates for the following versions:
+Only the latest release line gets security updates. Please upgrade to it before reporting a problem.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 1.14.x  | :white_check_mark: |
+| 1.17.x  | :white_check_mark: |
+| 1.16.x and older | :x: Known crash and redaction bugs, fixed in 1.17.0 |
 
 ## Reporting a Vulnerability
 
