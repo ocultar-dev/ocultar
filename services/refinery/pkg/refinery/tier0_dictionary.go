@@ -16,12 +16,16 @@ func tier0DictionaryShield(e *Refinery, refined, actor string) (string, error) {
 	structuralPIIRe := regexp.MustCompile(`(?i)\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b|https?://[^\s"<>\{\}\[\]\\]+`)
 	structuralSpans := structuralPIIRe.FindAllStringIndex(refined, -1)
 
-	var err error
 	for _, dictRule := range config.Global.Dictionaries {
 		for _, term := range dictRule.Terms {
-			refined, err = e.applyReplacementProtected(refined, term, dictRule.Type, "dictionary", actor, structuralSpans)
+			replaced, err := e.applyReplacementProtected(refined, term, dictRule.Type, "dictionary", actor, structuralSpans)
 			if err != nil {
 				return "", err
+			}
+			if replaced != refined {
+				// A replacement moves the text after it, so the spans must be found again.
+				refined = replaced
+				structuralSpans = structuralPIIRe.FindAllStringIndex(refined, -1)
 			}
 		}
 	}

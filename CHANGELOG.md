@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Security
+- **A crafted or unlucky message could crash the server**: Tier 1.5 reused text positions after changing the text. With several greetings, signatures or names in one message it redacted the wrong words, left the real name visible, wrote a token inside another token, or went out of range. In a JSON array of five or more items that last case stopped the whole process, not only the request. Tier 0 had the same mistake and could break up an email address.
 - **Configured names were silently dropped**: a `dictionaries:` key in `configs/config.yaml` replaced the built-in, embedded `PROTECTED_ENTITY` (VULN-004) and `configs/names.json` dictionaries, although the log said they were loaded. Names listed only there were not redacted, in the refinery, the proxy and Sombra. `config.yaml` now adds to them, without duplicates. Startup logs one `dictionaries active` line after the merge, with counts only. Saving the configuration does not copy names from the other sources into `config.yaml`, and no longer removes `PROTECTED_ENTITY` terms that were listed there. **Upgrade note**: built-in terms such as `Project Phoenix` are redacted again in deployments that have their own `dictionaries:` key.
 - **`/api/config/system` now requires `OCU_AUDITOR_TOKEN`**: anyone who could reach the refinery could read and change its concurrency and queue limits. It now uses the same Bearer auth as the other `/api/config` endpoints, except the read-only `/api/config/mapping`.
 - **Invented statistics removed**: `GET /api/system/metrics` returned hardcoded or made-up values and is gone. `GET /api/vault/stats` no longer returns `vault_size` and `unique_entities`, which were not measured.
@@ -22,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **MCP extensions 0.3.2**: `ocultar-claude-mcp`, `ocultar-goose-mcp` and `ocultar-mistral-mcp` re-released so their PyPI pages no longer mention a commercial license. No code changes.
 
 ### Fixed
+- **Greetings and signatures**: a greeting no longer takes the first word of the next paragraph as a name (`Bonjour,` followed by `Intervention ...`). Names that end in an accented letter, or contain `œ`, a hyphen, an apostrophe or an inner capital, are redacted whole. Team and department names after a greeting are left alone.
+- **Names after a title were restored twice**: `Dr Martin` came back from re-hydration as `Dr Martin Martin`, and a second doctor in the same text got the first one's name.
 - **Proxy Docker image did not build**: `docker compose up --build` failed on a fresh clone because `apps/proxy/Dockerfile` copied a dashboard that is not in the repository, and did not copy the `pkg/gateway` module the proxy needs. The container also could not open its vault, because `/data` was not writable by its non-root user.
 - **Setup guide metrics address**: the proxy serves Prometheus metrics on port `8081`, not `9090`.
 - **CI/CD gate example always passed**: the setup guide claimed `--dry-run` exits non-zero when PII is found. It exits `0`, so the example now checks the reported count.
