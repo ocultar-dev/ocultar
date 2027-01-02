@@ -11,7 +11,7 @@ slm_confidence: 0.75
 dictionaries:
   - type: INTERNAL_PROJECT
     terms:
-      - "Projet Phoenix"
+      - "Projet Specimen"
       - "Protocole Aurora"
       - "Dossier Confidentiel"
 

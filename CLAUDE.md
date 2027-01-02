@@ -153,7 +153,7 @@ Requests flow through the Refinery pipeline in order:
 | 1 | Rule Engine | Regex rules from `configs/config.yaml` (EMAIL, SSN, PHONE, CC, etc.) |
 | 1.1 | Phone Shield | libphonenumber validation with Luhn-style checksum reduction |
 | 1.2 | Address Shield | Heuristic address parser |
-| 1.5 | Contextual Shield | Interrogative name detection (e.g., "Where does [NAME] live?") and greeting/signature logic |
+| 1.5 | Contextual Shield | Interrogative name detection (e.g., "Where does [NAME] live?"), greeting/signature logic, and full names directly before an email address |
 | 2 | AI NER | Sends text to SLM sidecar for deep named-entity recognition. Default model (`openai/privacy-filter`) is general-purpose, not French-finance-tuned — a French-finance fine-tune is roadmap work, not shipped (see `apps/web/public/content/reference/FAQ.md`). |
 | 2.5 | Boundary Artifact Cleanup | Absorbs orphaned 1-3 char residues left adjacent to tokens by SLM sub-word tokenization (e.g. `[ORG_...]7`) to prevent partial PII leakage |
 | 3 | Structural Heuristics | Context-aware detection for structured document types |
@@ -174,7 +174,7 @@ Vault backends: **DuckDB** (default, zero-config) or **PostgreSQL** (HA deployme
 |---|---|
 | `configs/config.yaml` | Detection thresholds, vault backend, enabled tiers |
 | `configs/protected_entities.json` | Named entities (VIPs, orgs) for Tier 0 dictionary matching |
-| `configs/names.json` | Zero-Config local name dictionary |
+| `configs/names.json` | Your private name dictionary: gitignored, never commit it. Copy `configs/names.json.sample` to start |
 
 ### Entity Registry (Path 3)
 

@@ -33,8 +33,8 @@ func isBlockedSLMLabel(item string) bool {
 
 // stripBoundaryBlockedLabel removes a single leading or trailing structural-label
 // word (e.g. "Date", "Total") from a multi-word SLM detection. Column-adjacent PDF
-// text with no punctuation between a value and the next field's label (e.g. "Dylan
-// Kherrab Date" immediately before "d'administration") can make the SLM over-extend
+// text with no punctuation between a value and the next field's label (e.g. "Marta
+// Sampleton Date" immediately before "d'administration") can make the SLM over-extend
 // an entity span to swallow that label. isBlockedSLMLabel alone can't catch this
 // because the offending word is only a FRAGMENT of the detected string, not the
 // whole thing. Only one boundary word is ever stripped, so a genuine multi-word
@@ -132,4 +132,13 @@ func tier2AINer(e *Refinery, refined, actor string, preScanMap map[string][]stri
 		}
 	}
 	return refined, nil
+}
+
+// LogTier2Off warns at startup that the engine runs without AI name detection.
+// Binaries call it when the operator turned Tier 2 off; setting is the reason.
+func LogTier2Off(setting string) {
+	slog.Warn("Tier 2 AI is off: most person names in free text will NOT be redacted. "+
+		"Without it, only names with a clear cue (greeting, signature, title, email address) "+
+		"and names you configured are found. Add known names to the dictionaries or the Entity Registry, or enable Tier 2.",
+		"setting", setting)
 }

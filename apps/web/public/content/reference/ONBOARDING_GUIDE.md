@@ -96,11 +96,11 @@ Sombra (`apps/sombra`) already lives in this repo's Go workspace (`go.work`) —
    # OCULTAR Proxy (port 8081)
    curl -X POST http://localhost:8081/v1/chat/completions \
      -H "Content-Type: application/json" \
-     -d '{"messages": [{"role": "user", "content": "My email is eduardo@test.com and phone is +33 6 12 34 56 78."}]}'
+     -d '{"messages": [{"role": "user", "content": "My email is zoe@example.com and phone is +33 6 12 34 56 78."}]}'
 
    # Refinery HTTP server (started with --serve 4141)
    curl -X POST http://localhost:4141/api/refine \
-     -d '{"messages": [{"role": "user", "content": "My email is eduardo@test.com and phone is +33 6 12 34 56 78."}]}'
+     -d '{"messages": [{"role": "user", "content": "My email is zoe@example.com and phone is +33 6 12 34 56 78."}]}'
    ```
 3. Look at your proxy console logs: You will see OCULTAR redacting the data into `[EMAIL_...]` and `[PHONE_...]` tokens before passing it upstream.
 

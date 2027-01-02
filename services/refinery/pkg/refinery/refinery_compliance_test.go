@@ -31,28 +31,28 @@ func TestGDPRComplianceHeuristics(t *testing.T) {
 	}{
 		{
 			desc:     "Greedy Neighborhood (Surname Proximity)",
-			input:    "[PERSON_VIP_849b0f6c] CABEZAS [PERSON_VIP_48666084]",
-			requires: []string{"CABEZAS"},
+			input:    "[PERSON_VIP_849b0f6c] LINDQVIST [PERSON_VIP_48666084]",
+			requires: []string{"LINDQVIST"},
 		},
 		{
 			desc:     "Multilingual Conjunction Linkage (ET)",
-			input:    "GARANKA [PERSON_VIP_849b0f6c] CABEZAS ET MULLER",
-			requires: []string{"CABEZAS", "MULLER"},
+			input:    "SPECIMEN [PERSON_VIP_849b0f6c] LINDQVIST ET SAMPLETON",
+			requires: []string{"LINDQVIST", "SAMPLETON"},
 		},
 		{
 			desc:     "Professional Title Shield (DR)",
-			input:    "X0853 DR GRARD ECHIROLLES 28/01",
-			requires: []string{"DR", "GRARD", "ECHIROLLES"},
+			input:    "X0000 DR EXEMPLAR VILLEFICTIVE 01/01",
+			requires: []string{"DR", "EXEMPLAR", "VILLEFICTIVE"},
 		},
 		{
 			desc:     "Semantic Scrubbing (Sensitive Life Event)",
-			input:    "Translation divorce documents",
+			input:    "Copy divorce papers",
 			requires: []string{"divorce"},
 		},
 		{
 			desc:     "Possessive Case Names",
-			input:    "Eddie's bday and utilities",
-			requires: []string{"Eddie"},
+			input:    "Oscar's bday and groceries",
+			requires: []string{"Oscar"},
 		},
 	}
 

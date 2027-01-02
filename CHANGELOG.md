@@ -7,9 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.17.0] - 2027-01-02
+
 ### Security
+- **A crafted or unlucky message could crash the server**: Tier 1.5 reused text positions after changing the text. With several greetings, signatures or names in one message it redacted the wrong words, left the real name visible, wrote a token inside another token, or went out of range. In a JSON array of five or more items that last case stopped the whole process, not only the request. Tier 0 had the same mistake and could break up an email address.
+- **Configured names were silently dropped**: a `dictionaries:` key in `configs/config.yaml` replaced the built-in, embedded `PROTECTED_ENTITY` (VULN-004) and `configs/names.json` dictionaries, although the log said they were loaded. Names listed only there were not redacted, in the refinery, the proxy and Sombra. `config.yaml` now adds to them, without duplicates. Startup logs one `dictionaries active` line after the merge, with counts only. Saving the configuration does not copy names from the other sources into `config.yaml`, and no longer removes `PROTECTED_ENTITY` terms that were listed there.
 - **`/api/config/system` now requires `OCU_AUDITOR_TOKEN`**: anyone who could reach the refinery could read and change its concurrency and queue limits. It now uses the same Bearer auth as the other `/api/config` endpoints, except the read-only `/api/config/mapping`.
 - **Invented statistics removed**: `GET /api/system/metrics` returned hardcoded or made-up values and is gone. `GET /api/vault/stats` no longer returns `vault_size` and `unique_entities`, which were not measured.
+
+### Upgrade notes
+- **`PROJECT_CODE` no longer matches three built-in project names**, and the address rule no longer matches one small place name. Add your own project names to `configs/names.json`.
+- **Security contact**: report vulnerabilities to `edu@ocultar.dev`.
+- **Built-in names are gone.** Earlier versions shipped a short built-in `PERSON_VIP` list and one real name in the embedded `PROTECTED_ENTITY` list. Both are removed; only a fictional placeholder remains. If you relied on a built-in term, add it to your own `configs/names.json` or to `dictionaries:` in `configs/config.yaml`.
+- **`configs/names.json` is now yours and private.** The repository no longer tracks it. The sample names moved to `configs/names.json.sample` and are not loaded. If you edited the tracked file, keep a copy before you update, then put it back: Git now ignores it.
+- **More names can be redacted than before.** If you have both a `dictionaries:` key and a `configs/names.json`, the names in `names.json` now take effect.
+
+### Added
+- **Names directly before an email address are redacted without Tier 2**: `Zoe Lindqvist <zoe@example.com>`, `Zoe Lindqvist (zoe@example.com)`. Team and department names are left alone.
+- **Warning when Tier 2 is off**: the refinery and the proxy now warn at startup, and the docs explain, that most person names in free text are not redacted without Tier 2.
 
 ### Removed
 - **Commercial license references**: deleted `COMMERCIAL_LICENSE.md` and every mention of a commercial or dual license (README badge and License FAQ, ROADMAP, website, `llms.txt`, MCP READMEs). Ocultar is licensed AGPLv3 only; there is no commercial license or paid tier.
@@ -21,6 +36,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **MCP extensions 0.3.2**: `ocultar-claude-mcp`, `ocultar-goose-mcp` and `ocultar-mistral-mcp` re-released so their PyPI pages no longer mention a commercial license. No code changes.
 
 ### Fixed
+- **Phone numbers left visible after everyday words**: words such as "standard", "note", "account" or "SEM" up to 600 bytes before a phone number stopped it from being redacted, even a valid one. Parts of names did the same ("rang" in "Rangel", "iban" in "Ibanez"). A clearly written number (`415-555-0311`, `06 12 34 56 78`, `+33 6 12 34 56 78`) is now redacted unless an identifier label such as `SIRET` or `Account number:` is directly before it. Less clear digit runs still go through the cautious check, which now matches whole words only.
+- **Greetings and signatures**: a greeting no longer takes the first word of the next paragraph as a name (`Bonjour,` followed by `Intervention ...`). Names that end in an accented letter, or contain `œ`, a hyphen, an apostrophe or an inner capital, are redacted whole. Team and department names after a greeting are left alone.
+- **Names after a title were restored twice**: `Dr Martin` came back from re-hydration as `Dr Martin Martin`, and a second doctor in the same text got the first one's name.
 - **Proxy Docker image did not build**: `docker compose up --build` failed on a fresh clone because `apps/proxy/Dockerfile` copied a dashboard that is not in the repository, and did not copy the `pkg/gateway` module the proxy needs. The container also could not open its vault, because `/data` was not writable by its non-root user.
 - **Setup guide metrics address**: the proxy serves Prometheus metrics on port `8081`, not `9090`.
 - **CI/CD gate example always passed**: the setup guide claimed `--dry-run` exits non-zero when PII is found. It exits `0`, so the example now checks the reported count.
@@ -45,7 +63,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Contextual Shield tagged pronouns as PERSON**: a blanket `(?i)` on `greetingRegex`, `nameIntroRegex` and `nameInSentenceRegex` also case-folded the capitalised-first-letter check, so "call me at …" tokenized "me" as a name. Case-insensitivity is now scoped to the trigger words only.
 - **Phone Tier-B over-masking on multi-row score tables**: `phone_parser.go`'s `nonPhoneContextRe` lookback window was only 120 bytes — long enough to reach a table's header context from row 1, not from row 2 onward, so later rows in a French clinical/financial table were misread as phone numbers. Added a same-line `%`/`≤`/`≥`/`<`/`>` suffix guard (no lookback needed) and widened the window to 600 bytes (`phoneContextWindowBytes`). Verified against a real multi-row WISC-V score table; a genuine phone number 2500+ bytes past a guard keyword is still correctly detected.
 - **`BIC` entity had zero validation**: the pattern matched any 8-letter all-caps run (`Validator: ValNone`) with no real-world signal, misclassifying ordinary text (e.g. an all-caps section header split at a non-ASCII character) as a bank BIC/SWIFT code. Context-gated the pattern on a nearby `bic`/`swift` label, mirroring the existing context-gated `IBAN` entry, and added `IsBICCountryValid` (ISO 3166-1 alpha-2 check on chars 5-6) as defense-in-depth.
-- **Structural "greedy neighborhood" name expansion swallowed adjacent text**: `tier3_structural.go`'s entity-expansion heuristic absorbed any capitalized word immediately after a detected name/entity token, with `strings.Fields` treating newlines as plain whitespace. This ate structural labels sitting on the same line as a name (e.g. "Dylan Kherrab Date" → the label "Date" disappeared) and merged entities across blank-line paragraph breaks into the next section's first capitalized word (e.g. a name in a page footer swallowing "Copyright" from the boilerplate two lines down). Fixed with a label-blocklist guard (reusing `isBlockedSLMLabel` from the Tier 2 AI-NER path) plus a hard stop at any newline in the expansion gap.
+- **Structural "greedy neighborhood" name expansion swallowed adjacent text**: `tier3_structural.go`'s entity-expansion heuristic absorbed any capitalized word immediately after a detected name/entity token, with `strings.Fields` treating newlines as plain whitespace. This ate structural labels sitting on the same line as a name (e.g. "Marta Sampleton Date" → the label "Date" disappeared) and merged entities across blank-line paragraph breaks into the next section's first capitalized word (e.g. a name in a page footer swallowing "Copyright" from the boilerplate two lines down). Fixed with a label-blocklist guard (reusing `isBlockedSLMLabel` from the Tier 2 AI-NER path) plus a hard stop at any newline in the expansion gap.
 - **Docs sidebar dead links**: removed the "Secret Management" entry (pointed to `content/SECRETS.md`, never created) and swapped the "Training Program" entry (pointed to `content/reference/TRAINING_PROGRAM.md`, also never created) for the existing but previously unlinked `reference/ONBOARDING_GUIDE.md`.
 - **Documentation factual audit**: corrected wrong ports, stale 8-char token-format references, deprecated env var names (`TIER2_ENGINE`, `SLM_ENGINE`, `PRIVACY_FILTER_URL`), a fictional `configs/sombra.yaml`/separate-repo Sombra setup, a pre-`go.work` module layout in the dev/setup/release guides, wrong HTTP status codes, a missing Tier 2.5 pipeline row, and leftover enterprise/community-split language across `SOMBRA_GUIDE.md`, `CONNECTORS_GUIDE.md`, `DEVELOPER_GUIDE.md`, `SETUP_GUIDE.md`, `RELEASE_GUIDE.md`, `ENTERPRISE_SETUP_GUIDE.md`, `refinery_proxy_setup.md`, `VAULT_GUIDE.md`, `API_REFERENCE.md`, `PII_DETECTION.md`, `FAQ.md`, `PRODUCT_CONTEXT.md`, `GDPR_PRIVACY_BY_DESIGN.md`, `GDPR_FRENCH_FINANCE.md`, `SECURITY_MODEL.md`, `zero-egress-supply-chain.md`, `privacy_filter_eval.md`, and `skills_summary.md`.
 - **`.gitignore` audit log coverage**: `audit.log*` only matched the proxy's default audit-log basename, missing Sombra's hardcoded `sombra_audit.log` and its rotated `*.archived` segments. Widened to `*audit.log*` so a careless `git add -A` can't commit a hash-chained compliance log to the repo.
@@ -84,5 +102,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Shield Manager Dashboard**: React-based UI for live redaction testing and system monitoring.
 
 ---
+[1.17.0]: https://github.com/ocultar-dev/ocultar/releases/tag/v1.17.0
+[1.16.0]: https://github.com/ocultar-dev/ocultar/releases/tag/v1.16.0
 [1.15.0]: https://github.com/ocultar-dev/ocultar/releases/tag/v1.15.0
 [1.14.0]: https://github.com/ocultar-dev/ocultar/releases/tag/v1.14.0

@@ -21,7 +21,7 @@ var localizedAddressParsers = []*regexp.Regexp{
 	// LATAM: "Calle 123 # 45-67", "Cra. 15 #10-20"
 	regexp.MustCompile(`(?i)(?:^|\W)((?:calle|carrera|cra\.?|avenida|av\.?|diagonal|transversal)\s+(?:[a-záéíóúñ0-9\-]+\s+){0,2}[a-záéíóúñ0-9\-]+\s*#\s*\d+\s*-\s*\d+)(?:$|\W)`),
 
-	// EU FR: "12 rue de la paix 75001" / "4, Allée de la Draye de la Bruyanda • 38640 CLAIX"
+	// EU FR: "12 rue de la paix 75001" / "4, Allée de la Fontaine des Tilleuls • 99999 EXEMPLE"
 	// - Allow trailing comma after street number (e.g. "4,")
 	// - Allow up to 5 words after street keyword to cover long French place-names
 	// - Accept bullet • as postal-code separator (common in French footer addresses)
@@ -37,7 +37,7 @@ var localizedAddressParsers = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)(?:^|\W)(\d{1,5}\s+(?:[a-z\-]+\s+){1,3}(?:street|st\.?|avenue|ave\.?|road|rd\.?|boulevard|blvd\.?|lane|ln\.?|drive|dr\.?)(?:[\s,]+[a-z\-]+){0,2}(?:[\s,]+[a-z]{2})?(?:[\s,]+\d{5}(?:-\d{4})?)?)(?:$|\W)`),
 
 	// Isolated High-Risk Cities/Locales (fallback for loose mentions)
-	regexp.MustCompile(`(?i)(?:^|\W)(grenoble|bogot[áa]|buenos aires|mallifaud|paris|madrid|berlin|london|new york|los angeles)(?:$|\W)`),
+	regexp.MustCompile(`(?i)(?:^|\W)(grenoble|bogot[áa]|buenos aires|paris|madrid|berlin|london|new york|los angeles)(?:$|\W)`),
 }
 
 func ParseAndReplaceAddresses(input string, replaceFn func(match string) string) string {

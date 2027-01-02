@@ -3,10 +3,12 @@ package config
 import (
 	"embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
 	"regexp"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
@@ -149,9 +151,6 @@ func initDefaultConfig() {
 			{Type: "PATIENT_ID", Pattern: `\b[A-Z]{2,3}[0-9]{6,10}\b`},
 			{Type: "MEDICAL_RECORD", Pattern: `\bMRN[- ]?[0-9]{7,10}\b`},
 		},
-		Dictionaries: []DictRule{
-			{Type: "PERSON_VIP", Terms: []string{"Héctor Eduardo Trejos", "Héctor Eduardo", "Eduardo Trejos", "Héctor", "Hector", "Eduardo", "Trejos", "Fanny", "Project Phoenix", "Ouroboros Protocol"}},
-		},
 		SLMConfidence: 0.6,
 		DomainSnapshot:     "standard",
 		CRMEndpoint:        os.Getenv("CRM_ENDPOINT"),
@@ -189,6 +188,9 @@ func initDefaultConfig() {
 	LoadAliasMapping()
 	LoadLocalNames()
 	CompileRegexes()
+
+	termSources = map[string]termSource{}
+	setTermSource(Global.Dictionaries, sourceInherited)
 }
 
 // LoadLocalNames checks for a configs/names.json file and loads it into the PERSON dictionary.
@@ -215,7 +217,6 @@ func LoadLocalNames() {
 			Type:  "PERSON",
 			Terms: names,
 		})
-		slog.Info("local name dictionary loaded", "names_added", len(names))
 	}
 }
 
@@ -269,21 +270,30 @@ func loadProtectedEntities() {
 		os.Exit(1)
 	}
 
-	var entities []string
-	if err := json.Unmarshal(data, &entities); err != nil {
-		slog.Error("[VULN-004] failed parsing embedded protected_entities.json, refinery refusing to boot (fail-closed)", "error", err)
+	entities, err := parseProtectedEntities(data)
+	if err != nil {
+		slog.Error("[VULN-004] embedded protected_entities.json is unusable; this would boot the refinery with no Dictionary Shield, refusing to start (fail-closed)", "error", err)
 		os.Exit(1)
 	}
 
-	if len(entities) > 0 {
-		Global.Dictionaries = append(Global.Dictionaries, DictRule{
-			Type:  "PROTECTED_ENTITY",
-			Terms: entities,
-		})
-	} else {
-		slog.Error("[VULN-004] embedded protected_entities.json parsed successfully but contains zero entries; this would boot the refinery with no Dictionary Shield, refusing to start (fail-closed)")
-		os.Exit(1)
+	Global.Dictionaries = append(Global.Dictionaries, DictRule{
+		Type:  "PROTECTED_ENTITY",
+		Terms: entities,
+	})
+}
+
+// parseProtectedEntities decodes the list and rejects one without any usable term.
+func parseProtectedEntities(data []byte) ([]string, error) {
+	var entities []string
+	if err := json.Unmarshal(data, &entities); err != nil {
+		return nil, err
 	}
+	for _, term := range entities {
+		if strings.TrimSpace(term) != "" {
+			return entities, nil
+		}
+	}
+	return nil, errors.New("the list has no entries")
 }
 
 func CompileRegexes() {
@@ -292,10 +302,96 @@ func CompileRegexes() {
 	}
 }
 
-// Load applies base detection rules and then overrides with local config.yaml if present.
+// termSource records where a dictionary term came from, so that Save can keep
+// config.yaml free of terms that belong to another source. Terms added at
+// runtime (API, CRM sync) have no entry.
+type termSource int
+
+const (
+	sourceRuntime    termSource = iota
+	sourceInherited             // built-in, embedded or names.json
+	sourceConfigYAML            // listed in config.yaml, possibly elsewhere too
+)
+
+var termSources = map[string]termSource{}
+
+func setTermSource(rules []DictRule, source termSource) {
+	for _, rule := range rules {
+		for _, term := range rule.Terms {
+			termSources[dictKey(rule.Type, term)] = source
+		}
+	}
+}
+
+// belongsInConfigYAML reports whether Save should write a term to config.yaml.
+// Runtime PROTECTED_ENTITY terms (mostly CRM sync) go to protected_entities.json.
+func belongsInConfigYAML(dictType, term string) bool {
+	switch termSources[dictKey(dictType, term)] {
+	case sourceConfigYAML:
+		return true
+	case sourceInherited:
+		return false
+	default:
+		return dictType != "PROTECTED_ENTITY"
+	}
+}
+
+// dictKey identifies a term within a dictionary type. Tier 0 matches terms
+// case-insensitively, so terms that differ only by case are the same term.
+func dictKey(dictType, term string) string {
+	return dictType + "\x00" + strings.ToLower(strings.TrimSpace(term))
+}
+
+// mergeDictionaries returns first followed by second, with one rule per type
+// and each term once per type. Terms of first come first, so they win in Tier 0.
+func mergeDictionaries(first, second []DictRule) []DictRule {
+	var merged []DictRule
+	ruleIndex := map[string]int{}
+	seen := map[string]bool{}
+	for _, rules := range [][]DictRule{first, second} {
+		for _, rule := range rules {
+			for _, term := range rule.Terms {
+				key := dictKey(rule.Type, term)
+				if seen[key] {
+					continue
+				}
+				seen[key] = true
+				i, ok := ruleIndex[rule.Type]
+				if !ok {
+					i = len(merged)
+					ruleIndex[rule.Type] = i
+					merged = append(merged, DictRule{Type: rule.Type})
+				}
+				merged[i].Terms = append(merged[i].Terms, term)
+			}
+		}
+	}
+	return merged
+}
+
+// logActiveDictionaries reports how many terms of each type are active. It logs
+// counts only: the terms themselves are personal data.
+func logActiveDictionaries() {
+	counts := make(map[string]int, len(Global.Dictionaries))
+	total := 0
+	for _, d := range Global.Dictionaries {
+		counts[d.Type] += len(d.Terms)
+		total += len(d.Terms)
+	}
+	slog.Info("dictionaries active", "total_terms", total, "terms_by_type", counts)
+}
+
+// Load applies base detection rules and then overrides with local config.yaml if
+// present. Dictionaries are the exception: config.yaml adds to the built-in,
+// embedded and names.json terms and can never remove them. Replacing them would
+// silently undo the [VULN-004] fail-closed check in loadProtectedEntities.
 func Load() {
 	initDefaultConfig()
 
+	// Decode config.yaml into an empty list, so that whatever the file holds
+	// (including an empty key or a type error) the inherited terms survive.
+	inherited := Global.Dictionaries
+	Global.Dictionaries = nil
 	data, err := os.ReadFile("configs/config.yaml")
 	if err == nil {
 		if err := yaml.Unmarshal(data, &Global); err != nil {
@@ -307,6 +403,10 @@ func Load() {
 	} else if !os.IsNotExist(err) {
 		slog.Warn("failed to read configs/config.yaml", "error", err)
 	}
+
+	setTermSource(Global.Dictionaries, sourceConfigYAML)
+	Global.Dictionaries = mergeDictionaries(Global.Dictionaries, inherited)
+	logActiveDictionaries()
 }
 
 // InitDefaults explicitly initializes the default rules primarily for testing purposes.
@@ -378,8 +478,15 @@ func Save() error {
 	for _, d := range Global.Dictionaries {
 		if d.Type == "PROTECTED_ENTITY" {
 			protected = append(protected, d.Terms...)
-		} else {
-			saveDicts = append(saveDicts, d)
+		}
+		own := DictRule{Type: d.Type}
+		for _, term := range d.Terms {
+			if belongsInConfigYAML(d.Type, term) {
+				own.Terms = append(own.Terms, term)
+			}
+		}
+		if len(own.Terms) > 0 {
+			saveDicts = append(saveDicts, own)
 		}
 	}
 

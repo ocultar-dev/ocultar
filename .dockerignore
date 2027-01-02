@@ -13,6 +13,9 @@ dist/
 **/testdata
 **/*.test
 
+# Private names: mount the file at run time, never bake it into an image
+**/configs/names.json
+
 # Data & model files (can be GBs)
 **/*.gguf
 **/*.bin

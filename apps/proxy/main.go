@@ -24,7 +24,7 @@ import (
 	"golang.org/x/crypto/hkdf"
 )
 
-const VERSION = "1.1.0"
+const VERSION = "1.17.0"
 
 const defaultSalt = "ocultar-v112-kdf-salt-fixed-16"
 
@@ -187,7 +187,7 @@ func main() {
 	// Any other value (including unset, for bare `go run`/CI use outside
 	// Compose) preserves the prior always-on behavior.
 	if os.Getenv("OCU_PILOT_MODE") == "1" {
-		slog.Info("OCU_PILOT_MODE=1 — Tier 2 AI NER disabled, no SLM sidecar dialed")
+		refinery.LogTier2Off("OCU_PILOT_MODE=1")
 	} else {
 		sidecarURL := config.Global.SLMSidecarURL
 		scanner, err := inference.NewRemoteScanner(sidecarURL)

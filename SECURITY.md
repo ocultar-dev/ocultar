@@ -2,11 +2,12 @@
 
 ## Supported Versions
 
-We currently provide security updates for the following versions:
+Only the latest release line gets security updates. Please upgrade to it before reporting a problem.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 1.14.x  | :white_check_mark: |
+| 1.17.x  | :white_check_mark: |
+| 1.16.x and older | :x: Known crash and redaction bugs, fixed in 1.17.0 |
 
 ## Reporting a Vulnerability
 
@@ -16,7 +17,7 @@ We take the security of Ocultar seriously. If you believe you have found a secur
 
 ### Disclosure Process
 
-1.  **Report**: Send an email to security@getki.ai with a description of the vulnerability.
+1.  **Report**: Send an email to edu@ocultar.dev with a description of the vulnerability.
 2.  **Acknowledge**: We will acknowledge receipt of your report within 48 hours.
 3.  **Investigate**: We will investigate the issue and may contact you for further information.
 4.  **Fix**: We will work on a fix and coordinate a release date with you. Target timelines: **Critical/High severity — fix within 30 days of confirmation**; **Medium/Low severity — fix within 90 days**. We will communicate proactively if a fix needs more time than this.

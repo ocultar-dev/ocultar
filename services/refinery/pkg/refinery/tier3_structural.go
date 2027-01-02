@@ -33,6 +33,43 @@ func tokenEntityType(token string) string {
 	return inner
 }
 
+// redactTitledNames replaces "[TITLE] [CAPITALIZED_NAME]..." with one token that
+// covers the title and the name. Each title is paired with the words that follow
+// it on its own line, by position and not by searching for the title's text.
+func (e *Refinery) redactTitledNames(input, actor string) (string, error) {
+	var out strings.Builder
+	last := 0
+	for _, m := range profTitleRegex.FindAllStringIndex(input, -1) {
+		if m[0] < last {
+			continue // already covered by the previous name
+		}
+		line := input[m[1]:]
+		if i := strings.IndexAny(line, "\r\n"); i >= 0 {
+			line = line[:i]
+		}
+		end, offset := m[1], 0
+		for _, word := range strings.Fields(line) {
+			if !capitalizedWordRegex.MatchString(word) {
+				break
+			}
+			offset += strings.Index(line[offset:], word) + len(word)
+			end = m[1] + len(strings.TrimRight(line[:offset], ".,;:!?"))
+		}
+		if end == m[1] {
+			continue // a title without a name
+		}
+		token, err := e.getOrSetSecureToken(input[m[0]:end], "HEALTH_ENTITY", "structural", actor)
+		if err != nil {
+			return "", err
+		}
+		out.WriteString(input[last:m[0]])
+		out.WriteString(token)
+		last = end
+	}
+	out.WriteString(input[last:])
+	return out.String(), nil
+}
+
 // applyStructuralHeuristics executes generalized rules for entity expansion and linkages.
 func (e *Refinery) applyStructuralHeuristics(input string, actor string) (string, error) {
 	refined := input
@@ -45,25 +82,10 @@ func (e *Refinery) applyStructuralHeuristics(input string, actor string) (string
 	})
 
 	// 2. Professional Shield: [TITLE] [CAPITALIZED_NAME]
-	refined, _ = replaceAllStringFuncErr(profTitleRegex, refined, func(match string) (string, error) {
-		// Lookahead for capitalized words
-		remaining := refined[strings.Index(refined, match)+len(match):]
-		words := strings.Fields(remaining)
-		if len(words) > 0 && capitalizedWordRegex.MatchString(words[0]) {
-			// Redact the title and the following word(s)
-			expanded := match + " " + words[0]
-			// Greedy expansion for multi-part names after title
-			for j := 1; j < len(words); j++ {
-				if capitalizedWordRegex.MatchString(words[j]) {
-					expanded += " " + words[j]
-				} else {
-					break
-				}
-			}
-			return e.getOrSetSecureToken(expanded, "HEALTH_ENTITY", "structural", actor)
-		}
-		return match, nil // No expansion
-	})
+	refined, err := e.redactTitledNames(refined, actor)
+	if err != nil {
+		return "", err
+	}
 
 	// 3. Possessive Catch: [CAPITALIZED_WORD]'s
 	refined, _ = replaceAllStringFuncErr(possessiveRegex, refined, func(match string) (string, error) {
@@ -119,7 +141,7 @@ func (e *Refinery) applyStructuralHeuristics(input string, actor string) (string
 				// Case B: Direct surname proximity or possessive. Structural labels
 				// (Date, Note, Total...) are capitalized just like a real surname when
 				// they sit right after a name with no punctuation between them (e.g.
-				// flattened PDF form layout: "Dylan Kherrab Date d'administration") —
+				// flattened PDF form layout: "Marta Sampleton Date d'administration") —
 				// without this guard the label gets swallowed into the entity span and
 				// disappears from the output instead of staying as visible structure.
 				lookaheadEnd += strings.Index(remaining, firstWord) + len(firstWord)

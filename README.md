@@ -17,6 +17,8 @@ All components — Refinery HTTP server, transparent HTTP proxy (`apps/proxy`), 
 
 Start the local Refinery sidecar in Docker (`SLM_ADAPTER=none` runs the deterministic Go shields with zero ML model download):
 
+> **Names need more than this quickstart.** With `SLM_ADAPTER=none` there is no AI name detection, so most person names in free text stay visible. See [Names without Tier 2](docs/deployment.md#names-without-tier-2).
+
 ```bash
 export OCU_MASTER_KEY=$(openssl rand -hex 32)
 export OCU_SALT=$(openssl rand -hex 16)
@@ -106,7 +108,7 @@ Every request passes through one linear pipeline (`services/refinery/pkg/refiner
 | 1 | Rule Engine | EMAIL, SSN, IBAN, credit cards (Luhn), national IDs, secrets (`internal/pii`) |
 | 1.1 | Phone Shield | `libphonenumber` validation |
 | 1.2 | Address Shield | Heuristic street address parser (EN/FR/ES/DE) |
-| 1.5 | Contextual (Greeting & Signature) | Names in greetings, signatures, and interrogative sentences |
+| 1.5 | Contextual (Greeting & Signature) | Names in greetings, signatures, interrogative sentences, and directly before an email address |
 | 2 | AI NER (Optional / Pluggable) | Calls `SLM_SIDECAR_URL` (`POST /scan`) via `AIScanner` with circuit breaker and loopback-only zero-egress guard |
 | 2.5 | Boundary Artifact Cleanup | Absorbs 1–3 char orphaned sub-word fragments left adjacent to tokens by SLM tokenizers |
 | 3 | Structural Heuristics | Multilingual title, possessive, and semantic trigger heuristics |

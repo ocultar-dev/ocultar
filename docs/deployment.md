@@ -65,7 +65,7 @@ curl http://localhost:4141/api/health
 Expected response:
 
 ```json
-{ "status": "healthy", "version": "1.15.0", "vault": { "status": "online" } }
+{ "status": "healthy", "version": "1.17.0", "vault": { "status": "online" } }
 ```
 
 ---
@@ -87,7 +87,38 @@ If `OCU_MASTER_KEY` is not set, the refinery logs `[FATAL]` and refuses to start
 
 ## Enabling Tier 2 AI NER
 
-Tier 2 sends text to a local SLM for higher-recall named-entity recognition. It is optional — Ocultar runs fully without it.
+Tier 2 sends text to a local SLM for higher-recall named-entity recognition. It is optional for structured data such as emails, phone numbers and IBANs, but person names depend on it.
+
+### Names without Tier 2
+
+Tier 2 is off with `SLM_ADAPTER=none` (refinery) or `OCU_PILOT_MODE=1` (proxy, the Docker Compose default). The refinery also continues without it when its sidecar cannot be reached. Startup logs a warning when you turned it off.
+
+Fixed rules cannot recognize every name. Without Tier 2, Ocultar only redacts a name when it is:
+
+- in a greeting or signature (`Bonjour Zoe,`, `Regards, Zoe Lindqvist`), after a title (`Dr`, `Mme`) or after a phrase such as `my name is` or `contact`;
+- a full name directly before an email address (`Zoe Lindqvist <zoe@example.com>`);
+- listed by you, in `dictionaries` in `configs/config.yaml`, in `configs/names.json`, or in the Entity Registry.
+
+**Every other name stays visible**, for example `Zoe Lindqvist replaced the pump` or `Operator: Zoe Lindqvist`. Do not rely on this mode to remove names from free text.
+
+### Keep your own names in a private file
+
+`configs/names.json` is a plain list of names that is ignored by Git and by the Docker build:
+
+```bash
+cp configs/names.json.sample configs/names.json   # then replace the sample names with yours
+git check-ignore configs/names.json               # prints the path: Git will not commit it
+```
+
+The refinery, the proxy and Sombra read it from `configs/names.json` in the folder they start in. With Docker, mount it:
+
+```bash
+docker run ... -v "$PWD/configs/names.json:/app/configs/names.json:ro" ghcr.io/ocultar-dev/ocultar:latest
+```
+
+Restart after a change. Startup then logs `dictionaries active` with the number of names, never the names themselves. Names match anywhere in the text, also inside a longer word, so prefer full names to short first names.
+
+### Enabling it
 
 To activate:
 

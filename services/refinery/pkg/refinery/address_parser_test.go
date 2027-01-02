@@ -51,7 +51,7 @@ func BenchmarkParseAndReplaceAddresses(b *testing.B) {
 	replaceFn := func(match string) string {
 		return "[ADDRESS_REDACTED]"
 	}
-	input := "Envíalo a Calle 11 # 22-33 en Bogotá o a la oficina en 101 Main St. Saludos a Héctor."
+	input := "Envíalo a Calle 11 # 22-33 en Bogotá o a la oficina en 101 Main St. Saludos a Marta."
 
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {

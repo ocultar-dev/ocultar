@@ -258,7 +258,7 @@ with:
 
 **Do not open a public issue for security vulnerabilities.**
 
-Email [security@getki.ai](mailto:security@getki.ai) with:
+Email [edu@ocultar.dev](mailto:edu@ocultar.dev) with:
 
 - A description of the vulnerability
 - Steps to reproduce

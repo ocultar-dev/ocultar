@@ -12,14 +12,14 @@ The pipeline is organized into tiers of increasing complexity and "intelligence.
 - **Action**: Decodes the segment, runs the full refinery pipeline on the contents, and re-encodes it.
 
 ### Tier 0-0.5: Fast Deterministic Sweep
-- **Tier 0 (Dictionary)**: High-speed protection for fixed strings like VIP names, internal project codes (`Project Phoenix`), or sensitive organization names.
+- **Tier 0 (Dictionary)**: High-speed protection for fixed strings like VIP names, internal project codes (`Project Specimen`), or sensitive organization names.
 - **Tier 0.5 (Entropy)**: Shannon scoring for high-entropy strings, catching API keys and database connection strings.
 
 ### Tier 1-1.5: Rule-Based Logic
 - **Tier 1 (Registry)**: 50+ national ID types, EMAILS, SSNs, IBANs, and Credit Cards.
 - **Tier 1.1 (Phone Shield)**: Uses `libphonenumber` to validate digit sequences and reduce false positives.
 - **Tier 1.2 (Address Shield)**: Heuristic street address parser for multiple languages (EN/FR/ES/DE).
-- **Tier 1.5 (Greetings/Signatures)**: Contextual detection of names in salutations ("Best regards, Jean") and intro sentences.
+- **Tier 1.5 (Greetings/Signatures)**: Contextual detection of names in salutations ("Best regards, Jean") and intro sentences, and of full names directly before an email address. Without Tier 2, [most other names are not detected](../../deployment.md#names-without-tier-2).
 
 ### Tier 2: AI NER (Small Language Model)
 - **Model**: OpenAI Privacy Filter (1.5B parameters).

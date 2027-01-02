@@ -191,7 +191,7 @@ All processing events are logged in a SIEM-compatible JSON format. These logs ma
 These are **generated artifacts**. Your pre-commit hook (`orchestrate.sh`) rebuilds them automatically during every commit attempt to ensure they are always up-to-date. If Git tracked them, the act of "building" them would immediately create a new "Modified" status, putting you in an endless loop where your branch is never clean. We exclude them from tracking but keep them in the `dist/` folder for easy distribution to clients.
 
 ### Where is the "Source of Truth" for my code?
-The source of truth is the `/home/edu/dev/ocultar` directory. Other folders (like the now-deleted `ocultar-lab`) are for testing and local synchronization only. Always perform edits in the `dev/` folder to ensure they are propagated and committed correctly.
+The source of truth is your local clone of the [GitHub repository](https://github.com/ocultar-dev/ocultar). Edit there and commit, so that no change exists only in a copy.
 
 ---
 

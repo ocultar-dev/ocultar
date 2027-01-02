@@ -317,7 +317,7 @@ Returns: vault entry count, active policy list, tier coverage, and the last 10 a
 `configs/protected_entities.json` is the **Tier 0 Dictionary Shield** — a mandatory fail-closed dependency. The refinery **will not start** if this file is missing or empty.
 
 ```json
-["Alice Martin", "Project Phoenix", "Ouroboros Protocol"]
+["Alice Martin", "Project Specimen", "Placeholder Protocol"]
 ```
 
 These terms are matched case-insensitively before any regex or AI scan, guaranteeing 100% recall for known sensitive entities.

@@ -20,13 +20,15 @@ Ocultar runs two detection passes in sequence before any text leaves the machine
 | 1 | Rule engine | EMAIL, SSN, IBAN, credit cards, 50+ national ID formats (regex + checksum validation) |
 | 1.1 | Phone shield | Phone numbers — all country formats via libphonenumber |
 | 1.2 | Address shield | Street addresses — heuristic parser (EN/FR/ES/DE) |
-| 1.5 | Contextual shield | Names in greetings, signatures, and interrogative sentences |
+| 1.5 | Contextual shield | Names in greetings, signatures, interrogative sentences, and directly before an email address |
 
 Tier 1 is pure Go, zero external dependencies, and runs in under 5 ms for typical prompt sizes.
 
 ### Tier 2 — Contextual AI (optional, configurable)
 
 Sends text to a local Small Language Model (SLM) for named-entity recognition. The Tier 2 scanner is always initialized but produces no results unless a compatible sidecar is running.
+
+Tier 2 is the only tier that can find an arbitrary person's name in free text. Without it, most names stay visible: see [Names without Tier 2](deployment.md#names-without-tier-2).
 
 Activate it by pointing `SLM_SIDECAR_URL` at a running NER sidecar:
 

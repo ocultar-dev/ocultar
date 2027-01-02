@@ -32,7 +32,7 @@ export function buildSoftwareApplicationJsonLd() {
     applicationCategory: "SecurityApplication",
     applicationSubCategory: "PII Detection and Redaction Firewall",
     operatingSystem: "Linux, macOS, Windows",
-    softwareVersion: "1.16.0",
+    softwareVersion: "1.17.0",
     url: `${SITE_URL}/`,
     downloadUrl: "https://github.com/ocultar-dev/ocultar/releases/latest",
     codeRepository: "https://github.com/ocultar-dev/ocultar",
