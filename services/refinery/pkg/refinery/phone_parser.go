@@ -80,7 +80,7 @@ func ParseAndReplacePhones(input string, replaceFn func(match string) string) st
 var broadPhoneRegex = regexp.MustCompile(`^(?:\+|00)?[\d\s\-\.\(\)]{7,20}$`)
 
 // trunkPrefixRe strips the European `(0)` trunk-prefix notation so libphonenumber
-// can validate "+33 (0)4 76 98 93 85" as a standard E.164 number.
+// can validate "+33 (0)1 23 45 67 89" as a standard E.164 number.
 var trunkPrefixRe = regexp.MustCompile(`\(\s*0\s*\)\s*`)
 
 // yearAmountRe guards against invoice lines where "YYYY quantity amount" (e.g. "2025 1 75.00")
@@ -183,7 +183,7 @@ func ParseAndReplacePhonesRaw(input string) [][]int {
 		}
 
 		// Normalize European trunk-prefix notation before libphonenumber validation.
-		// "+33 (0)4 76 98 93 85" → "+33 4 76 98 93 85"
+		// "+33 (0)1 23 45 67 89" → "+33 1 23 45 67 89"
 		normalized := trunkPrefixRe.ReplaceAllString(matchedStr, "")
 
 		// Tier A: libphonenumber strict validation (most precise)

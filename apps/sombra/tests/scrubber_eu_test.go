@@ -55,7 +55,7 @@ func TestPass1_IBAN(t *testing.T) {
 	}{
 		{"French IBAN", "IBAN: FR7630006000011234567890189", "FR7630006000011234567890189"},
 		{"German IBAN", "Konto IBAN DE89370400440532013000", "DE89370400440532013000"},
-		{"Luxembourg IBAN (PayPal)", "LU92ZZZ0000000000000000058", "LU92ZZZ0000000000000000058"},
+		{"Luxembourg creditor ID", "LU03ZZZ0000000000000000011", "LU03ZZZ0000000000000000011"},
 		{"Spanish IBAN", "IBAN ES9121000418450200051332", "ES9121000418450200051332"},
 		{"Italian IBAN", "IT60X0542811101000000123456", "IT60X0542811101000000123456"},
 	}
@@ -76,10 +76,10 @@ func TestPass1_CreditorRef(t *testing.T) {
 		input string
 		pii   string
 	}{
-		{"French creditor ref", "FR83ZZZ459654", "FR83ZZZ459654"},
-		{"French tax ref", "FR46ZZZ005002", "FR46ZZZ005002"},
-		{"French GEG ref", "FR37ZZZ002933", "FR37ZZZ002933"},
-		{"BNP ERE ref", "FR94ERE001228", "FR94ERE001228"},
+		{"French creditor ref", "FR72ZZZ123456", "FR72ZZZ123456"},
+		{"French tax ref", "FR11ZZZ111111", "FR11ZZZ111111"},
+		{"French utility ref", "FR22ZZZ222222", "FR22ZZZ222222"},
+		{"French ERE ref", "FR33ERE333333", "FR33ERE333333"},
 	}
 	for _, tc := range cases {
 		out, err := sc.Prescrub(tc.input)
@@ -101,7 +101,7 @@ func TestPass2_AccountLabels(t *testing.T) {
 		input string
 		pii   string
 	}{
-		{"French 'n°' format", "Compte de Dépôt n° 83117245000", "83117245000"},
+		{"French 'n°' format", "Compte de Dépôt n° 10203040506", "10203040506"},
 		{"English account_number:", "account_number: 883726194", "883726194"},
 		{"German Konto-Nr (dash)", "Konto-Nr 12345678901", "12345678901"},
 		{"Spanish número de cuenta", "número de cuenta 00490001512310001234", "00490001512310001234"},
@@ -127,11 +127,11 @@ func TestPass3_WireTransferNames(t *testing.T) {
 		input string
 		pii   string
 	}{
-		{"French VIR INST vers", "VIR INST vers Emmanuelle Legoff Groceries", "Emmanuelle Legoff"},
-		{"French WEB MONSIEUR", "WEB MONSIEUR Trejos Cabezas repayment", "Trejos"},
-		{"French DE MADAME", "DE MADAME Muller Fanny birthday gift", "Muller"},
+		{"French VIR INST vers", "VIR INST vers Marta Sampleton Groceries", "Marta Sampleton"},
+		{"French WEB MONSIEUR", "WEB MONSIEUR Specimen Lindqvist repayment", "Specimen"},
+		{"French DE MADAME", "DE MADAME Lindqvist Nora birthday gift", "Lindqvist"},
 		// German wire transfers use the same VIR/WEB pattern via SEPA, not ÜBERWEISUNG literal
-		{"French DE MONSIEUR (German sender)", "DE MONSIEUR Hans Mueller Miete", "Hans Mueller"},
+		{"French DE MONSIEUR (German sender)", "DE MONSIEUR Otto Beispiel Miete", "Otto Beispiel"},
 	}
 	for _, tc := range cases {
 		out, err := sc.Prescrub(tc.input)
@@ -153,10 +153,10 @@ func TestPass4_TerminalVendorNames(t *testing.T) {
 		input string
 		pii   string
 	}{
-		{"SumUp mixed case", "SumUp *Gaspard Pelletier Saint Pierre", "Gaspard Pelletier"},
-		{"SUMUP uppercase", "SUMUP *MICHAEL SABATIER", "MICHAEL SABATIER"},
-		{"Zettle", "ZETTLE_*LEDDA ALBERTO VENEZIA", "LEDDA ALBERTO"},
-		{"Square", "SQ *VINCENT BIJOUX PARIS", "VINCENT BIJOUX"},
+		{"SumUp mixed case", "SumUp *Marta Sampleton Ville Exemple", "Marta Sampleton"},
+		{"SUMUP uppercase", "SUMUP *OSCAR SPECIMEN", "OSCAR SPECIMEN"},
+		{"Zettle", "ZETTLE_*PROVA ROSANNA VENEZIA", "PROVA ROSANNA"},
+		{"Square", "SQ *NORA BIJOUX PARIS", "NORA BIJOUX"},
 	}
 	for _, tc := range cases {
 		out, err := sc.Prescrub(tc.input)
@@ -178,14 +178,14 @@ func TestPass5_Art9Health(t *testing.T) {
 		input   string
 		keyword string
 	}{
-		{"French pharmacy", "PAIEMENT PHARMACIE DU CENTRE GRENOBLE 24.00", "PHARMACIE"},
-		{"French C.P.A.M.", "C.P.A.M. DE L ISERE 253350004466 10.00", "C.P.A.M."},
-		{"English clinic", "CLINIQUE DE CHARTRES reference 258880", "CLINIQUE"},
-		{"Anesthesiology", "ANESTHESIE CHART VOIRON 50.00", "ANESTHESIE"},
+		{"French pharmacy", "PAIEMENT PHARMACIE DU CENTRE LILLE 10.00", "PHARMACIE"},
+		{"French C.P.A.M.", "C.P.A.M. DE L EXEMPLE 100200300400 10.00", "C.P.A.M."},
+		{"English clinic", "CLINIQUE DES LILAS reference 100200", "CLINIQUE"},
+		{"Anesthesiology", "ANESTHESIE CLIN EXEMPLE 20.00", "ANESTHESIE"},
 		{"German Apotheke", "APOTHEKE AM MARKT BERLIN 12.50", "APOTHEKE"},
 		{"Spanish Farmacia", "FARMACIA CENTRAL MADRID 8.90", "FARMACIA"},
-		{"Mutual health insurer", "MUTUELLE AESIO 10007640 SOIN 89.11", "MUTUELLE"},
-		{"Psychologist", "PSYCHOLOGUE CABINET DR MARTIN 75.00", "PSYCHOLOGUE"},
+		{"Mutual health insurer", "MUTUELLE EXEMPLE 10020030 SOIN 30.00", "MUTUELLE"},
+		{"Psychologist", "PSYCHOLOGUE CABINET DR EXEMPLE 40.00", "PSYCHOLOGUE"},
 	}
 	for _, tc := range cases {
 		out, err := sc.Prescrub(tc.input)
@@ -210,11 +210,11 @@ func TestPass6_MemoFreeText(t *testing.T) {
 		input string
 		memo  string
 	}{
-		{"Divorce proceedings", "VIR INST vers Sabine Fournier Translation divorce documents", "divorce documents"},
-		{"Personal note", "VIR INST vers Hector Eduardo Tre Ski trip vacation", "Ski trip vacation"},
+		{"Divorce proceedings", "VIR INST vers Nora Exemplar Copy divorce papers", "divorce papers"},
+		{"Personal note", "VIR INST vers Oscar Otto Spe Museum visit tickets", "Museum visit tickets"},
 		// Birthday: WEB MONSIEUR prefix — note 'bday' is word #4 after beneficiary words,
 		// captured in the memo tail by the regex
-		{"Birthday reference", "VIR INST vers Hector Tre Eddie bday and utilities", "bday"},
+		{"Birthday reference", "VIR INST vers Oscar Spe Nora bday and groceries", "bday"},
 	}
 	for _, tc := range cases {
 		out, err := sc.Prescrub(tc.input)
@@ -236,7 +236,7 @@ func TestPass7_TaxRefs(t *testing.T) {
 		input string
 		pii   string
 	}{
-		{"French withholding ref", "NNFR46ZZZ0050021G76E0C665618PAS2A", "NNFR46ZZZ0050021G76E0C665618PAS2A"},
+		{"French withholding ref", "NNFR72ZZZ1234561A22B3C444444PAS5D", "NNFR72ZZZ1234561A22B3C444444PAS5D"},
 	}
 	for _, tc := range cases {
 		out, err := sc.Prescrub(tc.input)
@@ -248,7 +248,7 @@ func TestPass7_TaxRefs(t *testing.T) {
 }
 
 // ─────────────────────────────────────────────────────────────
-// Integration — real-world bank statement snippet
+// Integration — invented bank statement snippet
 // ─────────────────────────────────────────────────────────────
 
 // TestTokensAreHMACKeyedPerDeployment confirms scrubber-minted tokens are
@@ -293,38 +293,38 @@ func TestTokensAreHMACKeyedPerDeployment(t *testing.T) {
 	}
 }
 
-func TestIntegration_RealBankStatement(t *testing.T) {
+func TestIntegration_BankStatement(t *testing.T) {
 	sc := newTestScrubber(t)
 	input := `
-Compte de Dépôt n° 83117245000
+Compte de Dépôt n° 10203040506
 VIREMENT EN VOTRE FAVEUR
-VATES TREJOS CABEZAS H
-: 3,322.00
+ACME SPECIMEN LINDQVIST O
+: 1,000.00
 
 VIREMENT EMIS
-VIR INST vers Emmanuelle Legoff Romain Gentil Campagne
+VIR INST vers Marta Sampleton Oscar Specimen Picnic
 : 100.00
 
 PRELEVEMENT
-C.P.A.M. DE L ISERE 253350004466
+C.P.A.M. DE L EXEMPLE 100200300400
 : 10.00
 
 VIREMENT EMIS
-VIR INST vers Sabine Fournier Translation divorce documents.
-: 92.00
+VIR INST vers Nora Exemplar Copy divorce papers.
+: 20.00
 
 PRELEVEMENT
-NNFR46ZZZ0050021G76E0C665618PAS2A
-FR46ZZZ005002
-: 92.00
+NNFR72ZZZ1234561A22B3C444444PAS5D
+FR11ZZZ111111
+: 20.00
 
-SUMUP *GASPARD PELLETIER SAINT PIERRE
-: 9.50
+SUMUP *MARTA SAMPLETON VILLE EXEMPLE
+: 5.00
 
 PAIEMENT
-LU96ZZZ0000000000000000058
-4RVJ224UH4WJC
-: 21.99
+LU94ZZZ0000000000000000022
+1ABC234DE5FGH
+: 30.00
 `
 	out, err := sc.Prescrub(input)
 	if err != nil {
@@ -335,15 +335,15 @@ LU96ZZZ0000000000000000058
 		pii  string
 		desc string
 	}{
-		{"83117245000", "account number"},
-		{"Emmanuelle Legoff", "third-party name"},
-		{"divorce documents", "sensitive memo"},
-		{"253350004466", "health insurance ref"},
-		{"NNFR46ZZZ0050021G76E0C665618PAS2A", "tax reference"},
-		{"LU96ZZZ0000000000000000058", "PayPal IBAN"},
-		// Note: 4RVJ224UH4WJC is a 13-char PayPal merchant token — not a valid BIC or IBAN,
+		{"10203040506", "account number"},
+		{"Marta Sampleton", "third-party name"},
+		{"divorce papers", "sensitive memo"},
+		{"100200300400", "health insurance ref"},
+		{"NNFR72ZZZ1234561A22B3C444444PAS5D", "tax reference"},
+		{"LU94ZZZ0000000000000000022", "creditor ID"},
+		// Note: 1ABC234DE5FGH is a 13-char merchant token — not a valid BIC or IBAN,
 		// not personally identifiable, acceptable to leave unredacted at scrubber level.
-		{"Gaspard Pelletier", "SumUp vendor name"},
+		{"Marta Sampleton", "SumUp vendor name"},
 	}
 
 	for _, tc := range noLeaks {

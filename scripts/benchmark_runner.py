@@ -32,7 +32,7 @@ plt.rcParams.update({
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-ARTIFACT_DIR = "/home/edu/.gemini/antigravity/brain/c3db0ebe-76b2-49fe-b1b6-f97177aff73b"
+ARTIFACT_DIR = os.environ.get("BENCHMARK_OUTPUT_DIR", os.path.join(REPO_ROOT, "benchmark_results"))
 os.makedirs(ARTIFACT_DIR, exist_ok=True)
 
 # ─────────────────────────────────────────────────────────────────────────────

@@ -141,7 +141,7 @@ func (e *Refinery) applyStructuralHeuristics(input string, actor string) (string
 				// Case B: Direct surname proximity or possessive. Structural labels
 				// (Date, Note, Total...) are capitalized just like a real surname when
 				// they sit right after a name with no punctuation between them (e.g.
-				// flattened PDF form layout: "Dylan Kherrab Date d'administration") —
+				// flattened PDF form layout: "Marta Sampleton Date d'administration") —
 				// without this guard the label gets swallowed into the entity span and
 				// disappears from the output instead of staying as visible structure.
 				lookaheadEnd += strings.Index(remaining, firstWord) + len(firstWord)

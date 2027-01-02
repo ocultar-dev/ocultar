@@ -246,9 +246,9 @@ func TestP0TierOnePatches(t *testing.T) {
 	}
 }
 
-// TestFreeinvoiceLeakRegression pins the five PII leaks found during the Freebox invoice
-// test (2026-05-22). Each case must produce at least one detection hit.
-func TestFreeinvoiceLeakRegression(t *testing.T) {
+// TestTelecomInvoiceLeakRegression pins the five PII leaks found while testing telecom
+// invoices. All values are invented. Each case must produce at least one detection hit.
+func TestTelecomInvoiceLeakRegression(t *testing.T) {
 	eng := pii.NewRefinery()
 
 	hits := []struct {
@@ -259,7 +259,7 @@ func TestFreeinvoiceLeakRegression(t *testing.T) {
 		// Bug B — partial IBAN (bank already starred last 6 digits); keyword-gated rule fires
 		{
 			"partial IBAN after compte bancaire",
-			"prélevé sur le compte bancaire FR76 1390 6001 0083 1172 45****** à partir du",
+			"prélevé sur le compte bancaire FR76 1234 5678 9012 3456 78****** à partir du",
 			"IBAN",
 		},
 		// Bug C — French subscriber ID must use FR_SUBSCRIBER_ID, not NL_BSN
@@ -277,7 +277,7 @@ func TestFreeinvoiceLeakRegression(t *testing.T) {
 		// Bug E — French postal code with "code postal" keyword
 		{
 			"FR postal code keyword",
-			"code postal: 38100",
+			"code postal: 69001",
 			"FR_POSTAL_CODE",
 		},
 		// Bug F — fiber reference number must be caught as FIBER_REF, not misclassified as PHONE
@@ -288,13 +288,13 @@ func TestFreeinvoiceLeakRegression(t *testing.T) {
 		},
 		// Bug H — standalone French postal codes in invoice footers (dept-range gate, no keyword)
 		{
-			"FR postal code bare 38100",
-			"Free Service Abonné 38100 Grenoble",
+			"FR postal code bare 69001",
+			"Exemple Service Abonné 69001 Lyon",
 			"FR_POSTAL_CODE",
 		},
 		{
 			"FR postal code bare 75008",
-			"Free SAS 75008 Paris",
+			"Exemple SAS 75008 Paris",
 			"FR_POSTAL_CODE",
 		},
 	}

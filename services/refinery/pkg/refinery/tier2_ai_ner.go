@@ -33,8 +33,8 @@ func isBlockedSLMLabel(item string) bool {
 
 // stripBoundaryBlockedLabel removes a single leading or trailing structural-label
 // word (e.g. "Date", "Total") from a multi-word SLM detection. Column-adjacent PDF
-// text with no punctuation between a value and the next field's label (e.g. "Dylan
-// Kherrab Date" immediately before "d'administration") can make the SLM over-extend
+// text with no punctuation between a value and the next field's label (e.g. "Marta
+// Sampleton Date" immediately before "d'administration") can make the SLM over-extend
 // an entity span to swallow that label. isBlockedSLMLabel alone can't catch this
 // because the offending word is only a FRAGMENT of the detected string, not the
 // whole thing. Only one boundary word is ever stripped, so a genuine multi-word

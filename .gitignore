@@ -126,3 +126,4 @@ doppler.yaml
 # Local wiki repository clone
 ocultar-wiki/
 .bench-slm-venv/
+benchmark_results/

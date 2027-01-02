@@ -12,7 +12,7 @@ The pipeline is organized into tiers of increasing complexity and "intelligence.
 - **Action**: Decodes the segment, runs the full refinery pipeline on the contents, and re-encodes it.
 
 ### Tier 0-0.5: Fast Deterministic Sweep
-- **Tier 0 (Dictionary)**: High-speed protection for fixed strings like VIP names, internal project codes (`Project Phoenix`), or sensitive organization names.
+- **Tier 0 (Dictionary)**: High-speed protection for fixed strings like VIP names, internal project codes (`Project Specimen`), or sensitive organization names.
 - **Tier 0.5 (Entropy)**: Shannon scoring for high-entropy strings, catching API keys and database connection strings.
 
 ### Tier 1-1.5: Rule-Based Logic
