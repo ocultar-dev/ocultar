@@ -74,7 +74,6 @@ func TestLoad_ConfigYAMLAddsToOtherDictionaries(t *testing.T) {
 		{"config.yaml", "INTERNAL_PROJECT", "Projet Mistral"},
 		{"names.json", "PERSON", "Ysolde Ferncastle"},
 		{"names.json and config.yaml", "PERSON", "Ottoline Brackwater"},
-		{"built-in", "PERSON_VIP", "Ouroboros Protocol"},
 		{"embedded (VULN-004)", "PROTECTED_ENTITY", embeddedProtectedEntity(t)},
 	}
 	for _, c := range cases {
@@ -133,8 +132,7 @@ func TestSave_DoesNotCopyMergedNamesIntoConfigYAML(t *testing.T) {
 		{"PERSON", "Runtime Addition", 1},
 		{"INTERNAL_PROJECT", "Projet Mistral", 1},
 		{"PROTECTED_ENTITY", "Operation Larkspur", 1},
-		{"PERSON", "Ysolde Ferncastle", 0},      // names.json only
-		{"PERSON_VIP", "Ouroboros Protocol", 0}, // built-in only
+		{"PERSON", "Ysolde Ferncastle", 0}, // names.json only
 		{"PROTECTED_ENTITY", embeddedProtectedEntity(t), 0},
 	}
 	for _, c := range cases {
@@ -171,7 +169,7 @@ func TestLoad_LogsActiveDictionariesAsCountsOnly(t *testing.T) {
 	if !strings.Contains(out, `"PERSON":3`) {
 		t.Errorf("want a count of 3 PERSON terms in the log, got:\n%s", out)
 	}
-	for _, name := range []string{"Oakenshaw", "Brackwater", "Ferncastle", "Mistral", "Ouroboros"} {
+	for _, name := range []string{"Oakenshaw", "Brackwater", "Ferncastle", "Mistral", "Fictional"} {
 		if strings.Contains(strings.ToLower(out), strings.ToLower(name)) {
 			t.Errorf("log contains the dictionary term %q", name)
 		}

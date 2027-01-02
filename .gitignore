@@ -30,6 +30,10 @@ vault_data/
 license.key
 *.key
 
+# Your own names, customers or colleagues: never commit them.
+# Start from configs/names.json.sample.
+**/configs/names.json
+
 # OS files
 .DS_Store
 Thumbs.db

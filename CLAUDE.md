@@ -174,7 +174,7 @@ Vault backends: **DuckDB** (default, zero-config) or **PostgreSQL** (HA deployme
 |---|---|
 | `configs/config.yaml` | Detection thresholds, vault backend, enabled tiers |
 | `configs/protected_entities.json` | Named entities (VIPs, orgs) for Tier 0 dictionary matching |
-| `configs/names.json` | Zero-Config local name dictionary |
+| `configs/names.json` | Your private name dictionary: gitignored, never commit it. Copy `configs/names.json.sample` to start |
 
 ### Entity Registry (Path 3)
 

@@ -3,6 +3,7 @@ package config
 import (
 	"embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -150,9 +151,6 @@ func initDefaultConfig() {
 			{Type: "PATIENT_ID", Pattern: `\b[A-Z]{2,3}[0-9]{6,10}\b`},
 			{Type: "MEDICAL_RECORD", Pattern: `\bMRN[- ]?[0-9]{7,10}\b`},
 		},
-		Dictionaries: []DictRule{
-			{Type: "PERSON_VIP", Terms: []string{"Héctor Eduardo Trejos", "Héctor Eduardo", "Eduardo Trejos", "Héctor", "Hector", "Eduardo", "Trejos", "Fanny", "Project Phoenix", "Ouroboros Protocol"}},
-		},
 		SLMConfidence: 0.6,
 		DomainSnapshot:     "standard",
 		CRMEndpoint:        os.Getenv("CRM_ENDPOINT"),
@@ -272,21 +270,30 @@ func loadProtectedEntities() {
 		os.Exit(1)
 	}
 
-	var entities []string
-	if err := json.Unmarshal(data, &entities); err != nil {
-		slog.Error("[VULN-004] failed parsing embedded protected_entities.json, refinery refusing to boot (fail-closed)", "error", err)
+	entities, err := parseProtectedEntities(data)
+	if err != nil {
+		slog.Error("[VULN-004] embedded protected_entities.json is unusable; this would boot the refinery with no Dictionary Shield, refusing to start (fail-closed)", "error", err)
 		os.Exit(1)
 	}
 
-	if len(entities) > 0 {
-		Global.Dictionaries = append(Global.Dictionaries, DictRule{
-			Type:  "PROTECTED_ENTITY",
-			Terms: entities,
-		})
-	} else {
-		slog.Error("[VULN-004] embedded protected_entities.json parsed successfully but contains zero entries; this would boot the refinery with no Dictionary Shield, refusing to start (fail-closed)")
-		os.Exit(1)
+	Global.Dictionaries = append(Global.Dictionaries, DictRule{
+		Type:  "PROTECTED_ENTITY",
+		Terms: entities,
+	})
+}
+
+// parseProtectedEntities decodes the list and rejects one without any usable term.
+func parseProtectedEntities(data []byte) ([]string, error) {
+	var entities []string
+	if err := json.Unmarshal(data, &entities); err != nil {
+		return nil, err
 	}
+	for _, term := range entities {
+		if strings.TrimSpace(term) != "" {
+			return entities, nil
+		}
+	}
+	return nil, errors.New("the list has no entries")
 }
 
 func CompileRegexes() {

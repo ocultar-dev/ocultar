@@ -101,6 +101,23 @@ Fixed rules cannot recognize every name. Without Tier 2, Ocultar only redacts a 
 
 **Every other name stays visible**, for example `Zoe Lindqvist replaced the pump` or `Operator: Zoe Lindqvist`. Do not rely on this mode to remove names from free text.
 
+### Keep your own names in a private file
+
+`configs/names.json` is a plain list of names that is ignored by Git and by the Docker build:
+
+```bash
+cp configs/names.json.sample configs/names.json   # then replace the sample names with yours
+git check-ignore configs/names.json               # prints the path: Git will not commit it
+```
+
+The refinery, the proxy and Sombra read it from `configs/names.json` in the folder they start in. With Docker, mount it:
+
+```bash
+docker run ... -v "$PWD/configs/names.json:/app/configs/names.json:ro" ghcr.io/ocultar-dev/ocultar:latest
+```
+
+Restart after a change. Startup then logs `dictionaries active` with the number of names, never the names themselves. Names match anywhere in the text, also inside a longer word, so prefer full names to short first names.
+
 ### Enabling it
 
 To activate:
