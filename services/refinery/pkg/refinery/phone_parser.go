@@ -87,20 +87,17 @@ var trunkPrefixRe = regexp.MustCompile(`\(\s*0\s*\)\s*`)
 // is mistakenly read as a phone number by the broad Tier-B fallback.
 var yearAmountRe = regexp.MustCompile(`^(?:19|20)\d{2}[\s/]`)
 
-// nonPhoneContextRe matches known non-phone identifier labels in the text window
-// immediately preceding a Tier-B candidate. When present, the candidate is NOT
-// a phone number and must not be masked as PHONE (VAT, fiber ref, subscriber ID, etc.).
-// Educational/clinical scoring terms prevent test-score tables from being misclassified.
-var nonPhoneContextRe = regexp.MustCompile(`(?i)\b(?:tva|vat|siret|siren|iban|fibre|fiber|r[eé]f[eé]rence|identifiant|abonn[eé]|account|compte|registr[ae]|rang|percentile|subtest|brut|standard|quotient|composite|[eé]chelle|s[ae]m\b|note\b|vitesse|m[eé]moire|comp[eé]tence|processus)`)
+// nonPhoneContextRe matches whole words that suggest identifiers or score tables. It
+// only guards digit runs that are not clearly written as a phone number (see
+// phone_clear.go): many of these words are common in everyday text.
+var nonPhoneContextRe = regexp.MustCompile(`(?i)\b(?:(?:tva|vat|siret|siren|iban|fibre|fiber|r[eé]f[eé]rence|identifiant|abonn[eé]e?|account|compte|registre|registration|rang|percentile|subtest|brut|standard|quotient|composite|[eé]chelle|vitesse|m[eé]moire|comp[eé]tence|processus)s?|s[ae]m|note)(?:[^\p{L}\p{N}]|$)`)
 
 // phoneContextWindowBytes bounds the lookback for nonPhoneContextRe. Multi-row score
-// tables (e.g. WISC-V index tables) repeat the identifying header only once; a window
-// too small loses that header a couple of rows in and later rows get misread as phone
-// numbers. 600 bytes covers several table rows worth of French clinical/financial
-// tables. Widening this window also widens the (pre-existing) risk that a genuine
-// phone number appearing near one of these keywords gets skipped — this is a
-// deliberate, bounded trade-off, not a free fix.
+// tables (e.g. WISC-V index tables) repeat the identifying header only once, so the
+// window has to cover several rows.
 const phoneContextWindowBytes = 600
+
+var phoneRegions = []string{"FR", "US", "CO", "DE", "GB", "ES", "AR", "MX", "BR", "CA", "IT", "CH"}
 
 // ParseAndReplacePhonesRaw is the underlying implementation that propagates errors.
 func ParseAndReplacePhonesRaw(input string) [][]int {
@@ -132,7 +129,7 @@ func ParseAndReplacePhonesRaw(input string) [][]int {
 	// suppressing a genuine phone number found elsewhere in the document.
 	thresholdSuffixRe := regexp.MustCompile(`^\s*[%≤≥<>]`)
 
-	var validMatches [][]int
+	validMatches := clearPhoneSpans(input)
 	for _, match := range matches {
 		matchedStr := input[match[0]:match[1]]
 
@@ -172,15 +169,16 @@ func ParseAndReplacePhonesRaw(input string) [][]int {
 			continue
 		}
 
-		// Shared context check: skip when surrounding text contains non-phone identifiers.
-		// Applied to BOTH Tier A and Tier B — prevents score-table rows from being masked
-		// even when libphonenumber happens to accept the digit sequence.
-		ctxStart := match[0] - phoneContextWindowBytes
-		if ctxStart < 0 {
-			ctxStart = 0
-		}
-		ctx := strings.ToLower(input[ctxStart:match[0]])
-		if nonPhoneContextRe.MatchString(ctx) {
+		// Context check for both tiers below: skip when identifier or score-table words
+		// appear earlier, unless a phone word announces a valid number.
+		ctxStart := max(0, match[0]-phoneContextWindowBytes)
+		if nonPhoneContextRe.MatchString(input[ctxStart:match[0]]) {
+			before := lineBefore(input, match[0])
+			if phoneAnnouncedRe.MatchString(before) && !identifierLabelRe.MatchString(before) {
+				if end := validPhoneEnd(input, match[0], match[1], phoneRegions...); end > 0 {
+					validMatches = append(validMatches, []int{match[0], end})
+				}
+			}
 			continue
 		}
 
@@ -190,7 +188,7 @@ func ParseAndReplacePhonesRaw(input string) [][]int {
 
 		// Tier A: libphonenumber strict validation (most precise)
 		libValid := false
-		for _, region := range []string{"FR", "US", "CO", "DE", "GB", "ES", "AR", "MX", "BR", "CA", "IT", "CH"} {
+		for _, region := range phoneRegions {
 			num, err := phonenumbers.Parse(normalized, region)
 			if err == nil && phonenumbers.IsValidNumber(num) {
 				libValid = true
@@ -204,20 +202,10 @@ func ParseAndReplacePhonesRaw(input string) [][]int {
 
 		// Tier B: Broad "looks like a phone" fallback (Fail-Closed for placeholders)
 		// Count just the digits — any sequence of 7–15 digits with phone separators is suspicious.
-		// Guard: skip when the surrounding window contains non-phone identifiers
-		// (VAT numbers, fiber references, IBAN, SIRET, subscriber IDs) to avoid misclassification.
 		digits := regexp.MustCompile(`\D`).ReplaceAllString(matchedStr, "")
 		if len(digits) >= 7 && len(digits) <= 15 && broadPhoneRegex.MatchString(strings.TrimSpace(matchedStr)) {
-			ctxStart := match[0] - phoneContextWindowBytes
-			if ctxStart < 0 {
-				ctxStart = 0
-			}
-			ctx := strings.ToLower(input[ctxStart:match[0]])
-			if nonPhoneContextRe.MatchString(ctx) {
-				continue
-			}
 			validMatches = append(validMatches, match)
 		}
 	}
-	return validMatches
+	return joinSpans(validMatches)
 }
