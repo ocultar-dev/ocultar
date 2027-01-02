@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"regexp"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
@@ -189,6 +190,9 @@ func initDefaultConfig() {
 	LoadAliasMapping()
 	LoadLocalNames()
 	CompileRegexes()
+
+	termSources = map[string]termSource{}
+	setTermSource(Global.Dictionaries, sourceInherited)
 }
 
 // LoadLocalNames checks for a configs/names.json file and loads it into the PERSON dictionary.
@@ -215,7 +219,6 @@ func LoadLocalNames() {
 			Type:  "PERSON",
 			Terms: names,
 		})
-		slog.Info("local name dictionary loaded", "names_added", len(names))
 	}
 }
 
@@ -292,10 +295,96 @@ func CompileRegexes() {
 	}
 }
 
-// Load applies base detection rules and then overrides with local config.yaml if present.
+// termSource records where a dictionary term came from, so that Save can keep
+// config.yaml free of terms that belong to another source. Terms added at
+// runtime (API, CRM sync) have no entry.
+type termSource int
+
+const (
+	sourceRuntime    termSource = iota
+	sourceInherited             // built-in, embedded or names.json
+	sourceConfigYAML            // listed in config.yaml, possibly elsewhere too
+)
+
+var termSources = map[string]termSource{}
+
+func setTermSource(rules []DictRule, source termSource) {
+	for _, rule := range rules {
+		for _, term := range rule.Terms {
+			termSources[dictKey(rule.Type, term)] = source
+		}
+	}
+}
+
+// belongsInConfigYAML reports whether Save should write a term to config.yaml.
+// Runtime PROTECTED_ENTITY terms (mostly CRM sync) go to protected_entities.json.
+func belongsInConfigYAML(dictType, term string) bool {
+	switch termSources[dictKey(dictType, term)] {
+	case sourceConfigYAML:
+		return true
+	case sourceInherited:
+		return false
+	default:
+		return dictType != "PROTECTED_ENTITY"
+	}
+}
+
+// dictKey identifies a term within a dictionary type. Tier 0 matches terms
+// case-insensitively, so terms that differ only by case are the same term.
+func dictKey(dictType, term string) string {
+	return dictType + "\x00" + strings.ToLower(strings.TrimSpace(term))
+}
+
+// mergeDictionaries returns first followed by second, with one rule per type
+// and each term once per type. Terms of first come first, so they win in Tier 0.
+func mergeDictionaries(first, second []DictRule) []DictRule {
+	var merged []DictRule
+	ruleIndex := map[string]int{}
+	seen := map[string]bool{}
+	for _, rules := range [][]DictRule{first, second} {
+		for _, rule := range rules {
+			for _, term := range rule.Terms {
+				key := dictKey(rule.Type, term)
+				if seen[key] {
+					continue
+				}
+				seen[key] = true
+				i, ok := ruleIndex[rule.Type]
+				if !ok {
+					i = len(merged)
+					ruleIndex[rule.Type] = i
+					merged = append(merged, DictRule{Type: rule.Type})
+				}
+				merged[i].Terms = append(merged[i].Terms, term)
+			}
+		}
+	}
+	return merged
+}
+
+// logActiveDictionaries reports how many terms of each type are active. It logs
+// counts only: the terms themselves are personal data.
+func logActiveDictionaries() {
+	counts := make(map[string]int, len(Global.Dictionaries))
+	total := 0
+	for _, d := range Global.Dictionaries {
+		counts[d.Type] += len(d.Terms)
+		total += len(d.Terms)
+	}
+	slog.Info("dictionaries active", "total_terms", total, "terms_by_type", counts)
+}
+
+// Load applies base detection rules and then overrides with local config.yaml if
+// present. Dictionaries are the exception: config.yaml adds to the built-in,
+// embedded and names.json terms and can never remove them. Replacing them would
+// silently undo the [VULN-004] fail-closed check in loadProtectedEntities.
 func Load() {
 	initDefaultConfig()
 
+	// Decode config.yaml into an empty list, so that whatever the file holds
+	// (including an empty key or a type error) the inherited terms survive.
+	inherited := Global.Dictionaries
+	Global.Dictionaries = nil
 	data, err := os.ReadFile("configs/config.yaml")
 	if err == nil {
 		if err := yaml.Unmarshal(data, &Global); err != nil {
@@ -307,6 +396,10 @@ func Load() {
 	} else if !os.IsNotExist(err) {
 		slog.Warn("failed to read configs/config.yaml", "error", err)
 	}
+
+	setTermSource(Global.Dictionaries, sourceConfigYAML)
+	Global.Dictionaries = mergeDictionaries(Global.Dictionaries, inherited)
+	logActiveDictionaries()
 }
 
 // InitDefaults explicitly initializes the default rules primarily for testing purposes.
@@ -378,8 +471,15 @@ func Save() error {
 	for _, d := range Global.Dictionaries {
 		if d.Type == "PROTECTED_ENTITY" {
 			protected = append(protected, d.Terms...)
-		} else {
-			saveDicts = append(saveDicts, d)
+		}
+		own := DictRule{Type: d.Type}
+		for _, term := range d.Terms {
+			if belongsInConfigYAML(d.Type, term) {
+				own.Terms = append(own.Terms, term)
+			}
+		}
+		if len(own.Terms) > 0 {
+			saveDicts = append(saveDicts, own)
 		}
 	}
 

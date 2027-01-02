@@ -12,6 +12,7 @@ pilot_mode: false             # true = log detections without redacting (dry-run
 
 # Dictionaries — Tier 0 exact-match blocklists
 # Add VIP names, internal codenames, or org-specific sensitive terms.
+# These add to the built-in dictionaries and to configs/names.json; they never replace them.
 dictionaries:
   - type: "PERSON"
     terms:

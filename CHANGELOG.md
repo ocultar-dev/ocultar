@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Security
+- **Configured names were silently dropped**: a `dictionaries:` key in `configs/config.yaml` replaced the built-in, embedded `PROTECTED_ENTITY` (VULN-004) and `configs/names.json` dictionaries, although the log said they were loaded. Names listed only there were not redacted, in the refinery, the proxy and Sombra. `config.yaml` now adds to them, without duplicates. Startup logs one `dictionaries active` line after the merge, with counts only. Saving the configuration does not copy names from the other sources into `config.yaml`, and no longer removes `PROTECTED_ENTITY` terms that were listed there. **Upgrade note**: built-in terms such as `Project Phoenix` are redacted again in deployments that have their own `dictionaries:` key.
 - **`/api/config/system` now requires `OCU_AUDITOR_TOKEN`**: anyone who could reach the refinery could read and change its concurrency and queue limits. It now uses the same Bearer auth as the other `/api/config` endpoints, except the read-only `/api/config/mapping`.
 - **Invented statistics removed**: `GET /api/system/metrics` returned hardcoded or made-up values and is gone. `GET /api/vault/stats` no longer returns `vault_size` and `unique_entities`, which were not measured.
 
