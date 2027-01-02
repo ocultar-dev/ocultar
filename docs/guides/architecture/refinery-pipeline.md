@@ -19,7 +19,7 @@ The pipeline is organized into tiers of increasing complexity and "intelligence.
 - **Tier 1 (Registry)**: 50+ national ID types, EMAILS, SSNs, IBANs, and Credit Cards.
 - **Tier 1.1 (Phone Shield)**: Uses `libphonenumber` to validate digit sequences and reduce false positives.
 - **Tier 1.2 (Address Shield)**: Heuristic street address parser for multiple languages (EN/FR/ES/DE).
-- **Tier 1.5 (Greetings/Signatures)**: Contextual detection of names in salutations ("Best regards, Jean") and intro sentences.
+- **Tier 1.5 (Greetings/Signatures)**: Contextual detection of names in salutations ("Best regards, Jean") and intro sentences, and of full names directly before an email address. Without Tier 2, [most other names are not detected](../../deployment.md#names-without-tier-2).
 
 ### Tier 2: AI NER (Small Language Model)
 - **Model**: OpenAI Privacy Filter (1.5B parameters).

@@ -133,3 +133,12 @@ func tier2AINer(e *Refinery, refined, actor string, preScanMap map[string][]stri
 	}
 	return refined, nil
 }
+
+// LogTier2Off warns at startup that the engine runs without AI name detection.
+// Binaries call it when the operator turned Tier 2 off; setting is the reason.
+func LogTier2Off(setting string) {
+	slog.Warn("Tier 2 AI is off: most person names in free text will NOT be redacted. "+
+		"Without it, only names with a clear cue (greeting, signature, title, email address) "+
+		"and names you configured are found. Add known names to the dictionaries or the Entity Registry, or enable Tier 2.",
+		"setting", setting)
+}

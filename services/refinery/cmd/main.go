@@ -300,7 +300,7 @@ func main() {
 		slog.Info("Tier 2 AI active via openai-chat (Qwen/llama.cpp)", "sidecar_url", sidecarURL) //nolint:gosec // intentional
 		eng.SetAIScanner(scanner)
 	case "none", "disabled":
-		slog.Info("Tier 2 AI deactivated (NoopAIScanner active)")
+		refinery.LogTier2Off("SLM_ADAPTER=" + adapter)
 	default:
 		remoteScanner, err := inference.NewRemoteScanner(sidecarURL)
 		if err != nil {

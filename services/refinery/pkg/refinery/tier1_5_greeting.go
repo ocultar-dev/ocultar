@@ -21,9 +21,18 @@ const (
 	nameWord = `(?:\p{Lu}['’])?\p{Lu}\p{M}*\p{Ll}[\p{Ll}\p{M}]*(?:[-'’]?\p{Lu}\p{M}*\p{Ll}[\p{Ll}\p{M}]*|-\p{Ll}[\p{Ll}\p{M}]*)*`
 
 	// A name stays on one line, so it cannot swallow the line below a signature.
-	nameUpTo3  = `(` + nameWord + `(?:` + sameLineGap + nameWord + `){0,2})`
-	name2To4   = `(` + nameWord + `(?:` + sameLineGap + nameWord + `){1,3})`
-	closing    = `\b(?i:(?:best|kind|warm)` + sameLineGap + `regards|regards|best|cheers|sincerely|cordialement)[,.\-]*`
+	nameUpTo3 = `(` + nameWord + `(?:` + sameLineGap + nameWord + `){0,2})`
+	name2To4  = `(` + nameWord + `(?:` + sameLineGap + nameWord + `){1,3})`
+	closing   = `\b(?i:(?:best|kind|warm)` + sameLineGap + `regards|regards|best|cheers|sincerely|cordialement)[,.\-]*`
+	// familyName is a family name in capitals ("LINDQVIST"). Four letters or more,
+	// so that acronyms such as "CVD" do not count.
+	familyName = `\p{Lu}{4,}(?:[-'’]\p{Lu}{2,})*`
+	particle   = `(?:de|du|des|la|le|van|von|den|der|da|dos|del|di|y|bin|ben|el|al)`
+	// fullName is two to four name parts, allowing an initial ("J."), a family name
+	// in capitals and lowercase particles ("Noor van den Berg").
+	namePart   = `(?:` + nameWord + `|` + familyName + `|\p{Lu}\.)`
+	fullName   = `(` + namePart + `(?:` + sameLineGap + `(?:` + particle + sameLineGap + `){0,2}(?:d['’])?` + namePart + `){1,3})`
+	anyEmail   = `(?:\[EMAIL_[0-9a-f]+\]|[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})`
 	blankLines = `[\t\f\v \x{00A0}\x{202F}]*(?:\r?\n[\t\f\v \x{00A0}\x{202F}]*){2,3}`
 )
 
@@ -55,29 +64,50 @@ var personNamePatterns = []*regexp.Regexp{
 // nonPersonWords are words that show that a capitalised phrase names a team, a
 // role or a department ("Layout Team", "Service Maintenance") and not a person.
 // Keep it generic: no product names, and no word that is a common first or last name.
-var nonPersonWords = func() map[string]bool {
-	words := map[string]bool{}
-	for _, w := range strings.Fields(`
+var nonPersonWords = wordSet(`
 		team teams group department division unit staff crew desk helpdesk office committee board
 		support service services sales marketing engineering operations maintenance facilities
 		security safety quality control customer customers client clients admin administrator
-		project review meeting all everyone everybody colleagues
+		the our your notre nos votre vos nuestro su
+		qa hr rh project review meeting all everyone everybody colleagues
 		équipe équipes groupe département direction pôle bureau atelier comité
 		technique qualité contrôle sécurité production projet réunion tous toutes collègues
 		equipo grupo departamento dirección oficina comité soporte servicio servicios ventas
-		mantenimiento seguridad calidad proyecto reunión todos todas compañeros`) {
+		mantenimiento seguridad calidad proyecto reunión todos todas compañeros`)
+
+func wordSet(list string) map[string]bool {
+	words := map[string]bool{}
+	for _, w := range strings.Fields(list) {
 		words[w] = true
 	}
 	return words
-}()
+}
+
+// nameBeforeEmail finds a full name directly before an address: "Zoe Lindqvist
+// <zoe@example.com>", "Zoe Lindqvist (...)", "Zoe Lindqvist zoe@...". Tier 1 has
+// normally replaced the address with an [EMAIL_...] token by now.
+var nameBeforeEmail = regexp.MustCompile(fullName + `["”]?(?:[\t \x{00A0}]*[<(\[][\t ]*(?:mailto:)?|` + sameLineGap + `)` + anyEmail)
+
+// leadingWords can be capitalised just before a name without being part of it
+// ("Contact Zoe Lindqvist <...>", "Merci Zoe Lindqvist (...)").
+var leadingWords = wordSet(`
+	from to cc bcc by with and or via see ask please contact email mail call write hello hi dear thanks
+	attention reporter operator technician owner author sender message report request visit
+	de du des à par avec et ou pour voir merci bonjour contacter écrire appeler prévenir
+	technicien opérateur demandeur auteur expéditeur intervention rapport demande dossier courriel appel visite
+	para por con hola gracias contactar llamar técnico informe solicitud mensaje`)
 
 // span is a half-open byte range in the text it was found in.
 type span struct{ start, end int }
 
 // tier15GreetingShield catches names disclosed via salutations ("Regards, John"),
 // self-introductions ("My name is Jane"), and third-party name mentions in
-// interrogative sentences ("where does John Galt live"). Runs after phone/address
-// parsing to avoid false-positive collisions with numeric fields.
+// interrogative sentences ("where does John Galt live"), and full names written
+// directly before an email address. Runs after phone/address parsing to avoid
+// false-positive collisions with numeric fields.
+//
+// Patterns cannot find every name. Names without such a cue need Tier 0, the
+// Entity Registry or Tier 2.
 func tier15GreetingShield(e *Refinery, refined, actor string) (string, error) {
 	var found []span
 	for _, re := range personNamePatterns {
@@ -87,7 +117,40 @@ func tier15GreetingShield(e *Refinery, refined, actor string) (string, error) {
 			}
 		}
 	}
+	for _, m := range nameBeforeEmail.FindAllStringSubmatchIndex(refined, -1) {
+		if s, ok := trimBeforeEmail(refined, span{m[2], m[3]}); ok {
+			found = append(found, s)
+		}
+	}
 	return e.redactNames(refined, found, actor)
+}
+
+// trimBeforeEmail shortens a nameBeforeEmail candidate to the person's name. It
+// requires at least two words, one of them in normal capitalisation ("Zoe"), and
+// rejects phrases that start in the middle of a word or a code ("iPlasma Etch").
+func trimBeforeEmail(text string, s span) (span, bool) {
+	if continuesWord(text, s.start) || strings.HasSuffix(text[:s.start], "-") {
+		return span{}, false
+	}
+	for {
+		first, _, more := strings.Cut(text[s.start:s.end], " ")
+		if !more || !leadingWords[strings.ToLower(first)] {
+			break
+		}
+		s.start += len(first)
+		s.start += len(text[s.start:s.end]) - len(strings.TrimLeftFunc(text[s.start:s.end], unicode.IsSpace))
+	}
+	s, ok := trimToPersonName(text, s)
+	if !ok {
+		return span{}, false
+	}
+	words := strings.Fields(text[s.start:s.end])
+	hasNormalWord := false
+	for _, w := range words {
+		runes := []rune(w)
+		hasNormalWord = hasNormalWord || (len(runes) > 1 && unicode.IsUpper(runes[0]) && strings.ContainsFunc(w, unicode.IsLower))
+	}
+	return s, len(words) >= 2 && hasNormalWord
 }
 
 // trimToPersonName shortens a candidate to the part that is a person's name.
